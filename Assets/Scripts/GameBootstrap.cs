@@ -137,6 +137,13 @@ namespace BananaRoulette
 
                 case AppEntry.Screen.Tutorial:
                     var tutorial = gameObject.AddComponent<TutorialDirector>();
+                    if (usar3D)
+                    {
+                        tutorial.Lancador = BuildLancador();
+                        var doTutorial = tutorial;
+                        Recados.Criar(slots, () => doTutorial.HolderIndex, () => -1, camera, _canvas.transform);
+                        _hud.Painel = PainelDaPartida.Criar(_hud.transform, slots);
+                    }
                     tutorial.Setup(config, slots, solvers, _banana, _hud, fuse, shake, flash,
                         _canvas.transform);
                     break;

@@ -12,11 +12,15 @@ namespace BananaRoulette
     /// mesmos macacos, banana e HUD, porque cada passo precisa acontecer na hora
     /// certa — inclusive a explosao e o erro.
     ///
-    /// O roteiro mostra, nesta ordem:
-    ///   1. uma rodada completa do jogador, com arremesso
-    ///   2. o pavio acabando na mao de um bot, que explode
-    ///   3. um pavio novo, mais curto, queimando a vista
-    ///   4. um erro de proposito, e o pedaco de pavio que o erro custa
+    /// O roteiro ensina uma coisa por vez, cada uma com a sua animacao e com o jogador apertando as teclas:
+    ///   1. "este e voce": o macaco olha para tras e acena
+    ///   2. a roda e o macaco do fundo
+    ///   3. a dinamite cai no colo: susto, e o pavio la em cima
+    ///   4. a fila de teclas e passar para o lado
+    ///   5. uma explosao de proposito: as duas vidas (bananas ao lado e no canto), as dos outros
+    ///   6. poderes: o objeto amarrado numa dinamite, a fila propria que se faz ANTES da principal
+    ///   7. um poder de ajuda (vida extra, em si mesmo) e um de ataque (cola, em quem esta com a bomba)
+    ///   8. emojis (1 a 6) e gracinha (E)
     /// </summary>
     public class TutorialDirector : MonoBehaviour
     {
@@ -36,6 +40,10 @@ namespace BananaRoulette
         private GameObject _endButtons;
 
         private int _holderIndex;
+        /// <summary>Com quem a bomba esta (os emojis usam).</summary>
+        public int HolderIndex { get { return _holderIndex; } }
+        /// <summary>O macaco do fundo, que joga as bombas e os poderes.</summary>
+        public MacacoVisual Lancador;
         private bool _missedThisStep;
         private bool _passed;
         private ArrowDirection _chosenSide;
@@ -73,18 +81,18 @@ namespace BananaRoulette
             _speechBox = UiFactory.CreatePanel(canvas, "TutorialBox", new Color(0.02f, 0.09f, 0.06f, 0.94f));
             // no topo, logo abaixo do pavio: e para la que a fala aponta
             UiFactory.Anchor(_speechBox, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -196f), new Vector2(1520f, 186f));
+                new Vector2(0.5f, 1f), new Vector2(0f, -196f), new Vector2(1080f, 216f));
 
             _speech = UiFactory.CreateText(_speechBox.transform, "Speech", "", 31,
                 TextAnchor.MiddleCenter, Color.white);
             UiFactory.Anchor(_speech, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(1440f, 126f));
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(1020f, 156f));
             _speech.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             _prompt = UiFactory.CreateText(_speechBox.transform, "Prompt", "", 23,
                 TextAnchor.MiddleCenter, Palette.BananaYellow);
             UiFactory.Anchor(_prompt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(1400f, 32f));
+                new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1020f, 32f));
 
             // Abaixo do contador de macacos, que mora no mesmo canto.
             var title = UiFactory.CreateText(canvas, "TutTitle", "", 28,
@@ -93,10 +101,11 @@ namespace BananaRoulette
                 new Vector2(0f, 1f), new Vector2(34f, -76f), new Vector2(500f, 40f));
             title.text = Loc.Get("tut.title");
 
+            // no canto de cima: embaixo ficam os rostos, as bananas e os poderes
             var skip = UiFactory.CreateText(canvas, "TutSkip", "", 24,
-                TextAnchor.LowerRight, new Color(1f, 1f, 1f, 0.45f));
-            UiFactory.Anchor(skip, new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(1f, 0f), new Vector2(-28f, 22f), new Vector2(400f, 34f));
+                TextAnchor.UpperLeft, new Color(1f, 1f, 1f, 0.6f));
+            UiFactory.Anchor(skip, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(0f, 1f), new Vector2(34f, -112f), new Vector2(400f, 34f));
             skip.text = Loc.Get("tut.skip");
 
             // Aviso flutuante de pavio queimado, no centro alto.
@@ -178,55 +187,334 @@ namespace BananaRoulette
         {
             _hud.SetAliveCount(_slots.Count, _config.monkeyCount);
             _hud.SetEscHint("");
-
-            // Continuacao da abertura: a bomba cai do alto na mao do jogador, ele se assusta e comeca o malabarismo.
-            _holderIndex = 0;
+            _holderIndex = -1;
             MusicaRetro.Tocar(MusicaRetro.Clima.Jogo);
+            _banana.gameObject.SetActive(false);
             _speechBox.gameObject.SetActive(false);
-            _banana.transform.position = _slots[0].HandPosition + Vector3.up * 14f;
-            _slots[0].Receber();
-            yield return _banana.FlyTo(_slots[0], 0.45f);
-            _banana.SnapTo(_slots[0]);
-            _slots[0].SetHolding(true);
+            yield return new WaitForSeconds(1.4f); // a camera chegando
             _speechBox.gameObject.SetActive(true);
 
-            // O pavio ja comeca a queimar enquanto ele le (e para em um terco, ver Update).
+            // ---- 1. este e voce ----
+            if (_slots[0].Visual != null) _slots[0].Visual.Tocar("tchau");
+            SomRetro.Grito(520f, 780f, 0.12f, 0.35f, 0.3f); SomRetro.Grito(600f, 900f, 0.12f, 0.35f, 0.5f);
+            yield return SayText(T("Este é você! O macaco de costas, em cima do círculo amarelo. (Ele acabou de dar um tchau.)",
+                                   "This is you! The monkey with its back to you, on the yellow circle. (It just waved.)"));
+
+            // ---- 2. a roda ----
+            for (int i = 1; i < _slots.Count; i++) StartCoroutine(PulaDepois(_slots[i], 0.25f * i));
+            if (Lancador != null) Lancador.Tocar("vence");
+            yield return SayText(T("Você está numa roda com outros quatro macacos. Lá no fundo, encostado nos caixotes, está o macaco que achou as dinamites.",
+                                   "You sit in a circle with four other monkeys. At the back, by the crates, is the monkey who found the dynamite."));
+
+            // ---- 3. a dinamite cai no colo ----
+            yield return LancadorJoga(_slots[0]);
+            if (_slots[0].Visual != null) _slots[0].Visual.Tocar("susto");
+            SomRetro.Grito(700f, 1100f, 0.25f, 0.5f);
             _fuse.StartFuse(48f);
             if (_hud.TopFuse != null) _hud.TopFuse.ResetFuse();
             _lendo = true;
+            yield return SayText(T("Ele jogou uma dinamite acesa no seu colo! O cordão lá em cima é o pavio: está queimando agora. Quando ele acaba, a bomba estoura na mão de quem estiver com ela.",
+                                   "He threw a lit dynamite into your lap! The cord up top is the fuse: it is burning right now. When it runs out, the bomb blows up in whoever is holding it."));
 
-            yield return SayText(T("Rápido! Você é um macaco e uma bomba caiu no seu colo. Seja ágil e aperte os comandos a tempo para jogar a bomba para o macaco ao lado.",
-                                   "Quick! You are a monkey and a bomb just landed in your lap. Be fast and press the commands in time to throw the bomb to the monkey next to you."));
-            yield return SayText(T("Este cordão aqui em cima é o pavio da bomba. Ele está queimando agora mesmo. Quanto mais você demora, menos pavio sobra.",
-                                   "This cord up here is the bomb's fuse. It is burning right now. The longer you take, the less fuse is left."));
-            yield return SayText(T("Cada erro queima um pedaço do pavio de uma vez. Erre muitas vezes e a bomba explode na sua mão.",
-                                   "Each mistake burns a chunk of the fuse at once. Miss too many times and the bomb blows up in your hands."));
-            yield return SayText(T("No meio da roda vai aparecer uma fila de teclas. Aperte uma por uma, da esquerda para a direita, usando " + Teclas + ".",
-                                   "A row of keys will show up in the middle of the circle. Press them one by one, left to right, using " + Teclas + "."));
-
-            // ---- A vez do jogador: digitar a sequencia e arremessar ----
+            // ---- 4. a fila de teclas e passar para o lado ----
+            yield return SayText(T("Para se livrar dela, aperte a fila de teclas que aparece no meio da roda, uma por uma, da esquerda para a direita, usando " + Teclas + ". Errar queima um pedaço do pavio.",
+                                   "To get rid of it, press the row of keys that shows up in the middle of the circle, one by one, left to right, using " + Teclas + ". A mistake burns a chunk of fuse."));
             _lendo = false;
             _fuse.Resume();
             _naVez = true;
             yield return PlayerTurn(null, 3, false);
             _naVez = false;
-
             _fuse.Stop();
-            yield return SayText(T("Isso! A bomba agora é problema do vizinho. Ela continua passando de mão em mão, e o pavio não para.",
-                                   "That's it! The bomb is now your neighbour's problem. It keeps going from hand to hand, and the fuse never stops."));
+            yield return SayText(T("Isso! Agora a bomba é problema do vizinho. Ela vai passando de mão em mão e o pavio não para.",
+                                   "That's it! The bomb is now your neighbour's problem. It goes from hand to hand and the fuse never stops."));
+
+            // ---- 5. uma explosao de proposito: as vidas ----
             _fuse.Resume();
+            yield return BotsPassam(2);
+            _fuse.Stop();
+            yield return SayText(T("Agora ela vai voltar para você. Desta vez NÃO aperte nada: deixe estourar, de propósito, para ver o que acontece.",
+                                   "Now it is coming back to you. This time DO NOT press anything: let it blow up, on purpose, to see what happens."));
+            yield return PassTo(0);
+            _hud.SetStatus(T("DEIXE ESTOURAR", "LET IT BLOW"), Palette.DynamiteRed);
+            SpeakText(T("Não aperte nada...", "Do not press anything..."));
+            _prompt.text = "";
+            _fuse.Resume();
+            yield return new WaitForSeconds(1.6f);
+            _fuse.Burn(_fuse.Remaining + 1f);
+            yield return EstouraSemSair(0);
+            yield return SayText(T("Você tinha duas vidas: as duas bananas ao seu lado. Perdeu uma. Ele pisou nela e sobrou a casca.",
+                                   "You had two lives: the two bananas beside you. You lost one. He stomped on it and only the peel is left."));
+            for (int i = 1; i < _slots.Count; i++) StartCoroutine(PulaDepois(_slots[i], 0.2f * i));
+            yield return SayText(T("As suas bananas também aparecem no canto de baixo, à esquerda, em cima dos rostos de quem ainda está na roda. Cada macaco tem as dele, ao lado. Quem perde a última sai da roda.",
+                                   "Your bananas also show at the bottom left, above the faces of who is still in the circle. Every monkey has its own, beside it. Lose the last one and you are out."));
 
-            // ---- Os bots jogam ate o pavio acabar na mao de um deles ----
-            yield return BotsPlayUntilBoom();
+            // ---- 6. poderes: como chegam e como se pega ----
+            yield return SayText(T("O jogo também tem poderes. De vez em quando o macaco do fundo joga um objeto amarrado numa banana de dinamite para quem está com a bomba.",
+                                   "The game also has power-ups. Now and then the monkey at the back throws an object tied to a dynamite stick to whoever holds the bomb."));
+            _banana.gameObject.SetActive(true);
+            yield return LancadorJoga(_slots[0]);
+            _fuse.StartFuse(48f);
+            if (_hud.TopFuse != null) _hud.TopFuse.ResetFuse();
+            _lendo = true;
+            yield return SayText(T("Vai aparecer uma segunda fila de teclas, em cima da sua. Faça PRIMEIRO a fila do poder. Se você começar pela da bomba, errar ou demorar, a bombinha dele estoura: não tira vida, mas o poder se perde.",
+                                   "A second row of keys will show up above yours. Do the power-up row FIRST. If you start with the bomb row, miss or take too long, its little bomb blows up: no life lost, but the power-up is gone."));
+            yield return PegaPoder(PowerUp.VidaExtra);
 
-            yield return SayText(T("Quando o pavio acaba, quem está com a bomba explode e sai da roda. Depois de cada explosão o pavio fica mais curto e a fila de teclas, mais comprida.",
-                                   "When the fuse runs out, whoever holds the bomb blows up and leaves the circle. After each explosion the fuse gets shorter and the row of keys gets longer."));
+            // ---- 7a. um poder de ajuda, em si mesmo ----
+            yield return EsperaEspaco(T("Pegou! Ele desamarrou a banana e jogou a bombinha longe. O poder fica guardado atrás de você e aparece no canto de baixo, à direita. Esta banana é VIDA EXTRA, um poder de AJUDA: vale para você. Aperte ESPAÇO para usar.",
+                                        "Got it! He untied the banana and threw the little bomb away. The power-up sits behind you and shows at the bottom right. This banana is EXTRA LIFE, a HELP power-up: it works on you. Press SPACE to use it."),
+                                      T("ESPAÇO para usar o poder", "SPACE to use the power-up"));
+            UsaPoder(_slots[0], _slots[0], T("VOCÊ USOU VIDA EXTRA!", "YOU USED EXTRA LIFE!"));
+            _slots[0].GanhaVida();
+            _hud.SetLives(_slots[0].Lives);
+            yield return new WaitForSeconds(0.8f);
+            yield return SayText(T("A banana voltou: duas vidas de novo. Você pode guardar até três poderes. O ESPAÇO sempre usa o primeiro que serve na hora.",
+                                   "The banana is back: two lives again. You can keep up to three power-ups. SPACE always uses the first one that works right now."));
+
+            // ---- 7b. um poder de ataque, em outro macaco ----
+            SpeakText(T("Lá vem outro. Pegue este também: fila do poder primeiro.", "Here comes another. Grab this one too: power-up row first."));
+            _prompt.text = "";
+            yield return PegaPoder(PowerUp.Cola);
+            SpeakText(T("Guardado! Agora passe a bomba para o lado.", "Stored! Now pass the bomb along."));
+            _lendo = false;
+            _fuse.Resume();
+            _naVez = true;
+            yield return PlayerTurn(null, 3, false);
+            _naVez = false;
+            _fuse.Stop();
+            yield return EsperaEspaco(T("A bomba está com outro macaco. O frasco de cola é um poder de ATAQUE: vai em quem está com a bomba, e só funciona quando ela NÃO está com você. Aperte ESPAÇO.",
+                                        "Another monkey has the bomb. The glue bottle is an ATTACK power-up: it hits whoever holds the bomb, and only works when the bomb is NOT with you. Press SPACE."),
+                                      T("ESPAÇO para usar o poder", "SPACE to use the power-up"));
+            UsaPoder(_slots[0], _slots[_holderIndex], T("VOCÊ USOU COLA EM MACACO ", "YOU USED GLUE ON MONKEY ") + (_holderIndex + 1) + "!");
+            yield return new WaitForSeconds(1.2f);
+            yield return SayText(T("As mãos dele grudaram: dois segundos sem conseguir apertar nada. Os outros macacos também pegam poderes e também atacam você.",
+                                   "His hands are stuck: two seconds unable to press anything. The other monkeys grab power-ups too, and they attack you as well."));
+
+            // ---- 8. emojis e gracinha ----
+            SpeakText(T("Por último: as carinhas no canto de cima, à direita, são os seus emojis. Aperte uma tecla de 1 a 6 para mandar um.",
+                        "Last thing: the faces at the top right are your emojis. Press a key from 1 to 6 to send one."));
+            _prompt.text = T("1 a 6 para mandar um emoji", "1 to 6 to send an emoji");
+            yield return EsperaTecla(k => k.digit1Key.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame || k.digit3Key.wasPressedThisFrame ||
+                                          k.digit4Key.wasPressedThisFrame || k.digit5Key.wasPressedThisFrame || k.digit6Key.wasPressedThisFrame ||
+                                          k.numpad1Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame ||
+                                          k.numpad4Key.wasPressedThisFrame || k.numpad5Key.wasPressedThisFrame || k.numpad6Key.wasPressedThisFrame);
+            yield return new WaitForSeconds(1.2f);
+            SpeakText(T("O balão sai com a sua cara: a cor do pelo e os acessórios que você escolheu em PERSONAGEM. Agora aperte E para fazer uma gracinha.",
+                        "The balloon has your face: the fur colour and accessories you picked in CHARACTER. Now press E to do a little act."));
+            _prompt.text = T("E para a gracinha", "E for the act");
+            yield return EsperaTecla(k => k.eKey.wasPressedThisFrame);
+            yield return new WaitForSeconds(1.5f);
+
+            yield return SayText(T("Depois de cada explosão o pavio fica mais curto e a fila de teclas, mais comprida.",
+                                   "After each explosion the fuse gets shorter and the row of keys gets longer."));
             SpeakText(T("O último macaco na roda vence. Boa sorte!", "The last monkey in the circle wins. Good luck!"));
 
             _hud.ClearTurnVisuals();
             _hud.SetStatus("", Color.white);
             _prompt.text = "";
             _endButtons.SetActive(true);
+        }
+
+        private IEnumerator PulaDepois(MonkeySlot quem, float espera)
+        {
+            yield return new WaitForSeconds(espera);
+            quem.Acertou();
+        }
+
+        // O macaco do fundo vira para quem vai receber e joga a bomba de frente (igual a partida).
+        private IEnumerator LancadorJoga(MonkeySlot alvo)
+        {
+            _banana.gameObject.SetActive(true);
+            _banana.UpdateFuseVisual(0f);
+            if (Lancador == null || Lancador.PontoMaco == null)
+            {
+                _banana.transform.position = alvo.HandPosition + Vector3.up * 14f;
+                alvo.Receber();
+                yield return _banana.FlyTo(alvo, 0.45f);
+            }
+            else
+            {
+                Transform corpo = Lancador.transform;
+                Vector3 rumo = alvo.transform.position - corpo.position; rumo.y = 0f;
+                Quaternion de = corpo.rotation, ate = Quaternion.LookRotation(rumo);
+                _banana.SeguirPonto(Lancador.PontoMaco);
+                Lancador.Laco("segura1");
+                yield return new WaitForSeconds(0.9f);
+                for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f) { corpo.rotation = Quaternion.Slerp(de, ate, t * t * (3f - 2f * t)); yield return null; }
+                corpo.rotation = ate;
+                Lancador.Laco("olhando");
+                Lancador.Tocar("jogaFrente");
+                alvo.Receber();
+                SomRetro.Grito(820f, 520f, 0.25f, 0.4f);
+                SomRetro.Ruido(0.5f, 0.16f, 800f, "bandpass", 0.15f);
+                yield return new WaitForSeconds(0.17f);
+                _banana.SeguirPonto(null);
+                yield return _banana.FlyTo(alvo, 1.0f, 6.5f);
+            }
+            _banana.SnapTo(alvo);
+            _holderIndex = alvo.Index;
+            alvo.SetHolding(true);
+        }
+
+        // Os bots passam a bomba entre si algumas vezes, sem explodir.
+        private IEnumerator BotsPassam(int vezes)
+        {
+            for (int pass = 0; pass < vezes; pass++)
+            {
+                _hud.SetStatus(Loc.Format("game.holder", _holderIndex + 1), Color.white);
+                yield return new WaitForSeconds(1.1f);
+                int next = NextIndex(_holderIndex, ArrowDirection.Right);
+                if (next == 0) next = NextIndex(next, ArrowDirection.Right); // pula o jogador
+                yield return PassTo(next);
+            }
+            _hud.SetStatus(Loc.Format("game.holder", _holderIndex + 1), Color.white);
+            yield return new WaitForSeconds(0.6f);
+        }
+
+        // A bomba estoura, mas quem estava com ela so perde uma vida e continua na roda (cai, levanta e pisa na banana).
+        private IEnumerator EstouraSemSair(int index)
+        {
+            var victim = _slots[index];
+            _hud.ClearTurnVisuals();
+            _banana.gameObject.SetActive(false);
+            victim.SetHolding(false);
+            _holderIndex = -1;
+            if (_shake != null) _shake.Shake(0.45f, 0.55f);
+            Explosao.Criar(victim.HandPosition, 1f);
+            SomRetro.Ruido(0.7f, 0.7f, 180f, "lowpass");
+            SomRetro.Tom(90f, 0.5f, "sine", 0.6f, 35f);
+            if (_flashLight != null) StartCoroutine(Flash(victim.HandPosition));
+            if (_hud.TopFuse != null) StartCoroutine(_hud.TopFuse.Explode());
+            victim.PerdeVida();
+            victim.Chamuscar();
+            _hud.SetLives(victim.Lives);
+            _hud.SetStatus(T("VOCÊ PERDEU UMA VIDA", "YOU LOST A LIFE"), Palette.DynamiteRed);
+            _fuse.Stop();
+            yield return new WaitForSeconds(2.4f); // cair, levantar e pisar na banana
+        }
+
+        // O macaco do fundo joga o objeto de um poder para a frente do jogador, que precisa fazer a fila dele antes
+        // da fila da bomba. Se perder (comecou pela da bomba, errou ou demorou), a bombinha estoura e vem outro.
+        private IEnumerator PegaPoder(PowerUp qual)
+        {
+            var solver = _solvers[0] as PlayerInputHandler;
+            if (solver == null) { _slots[0].Bolsa.Add(qual); yield break; }
+            float esc = _slots[0].Visual != null ? _slots[0].Visual.transform.localScale.x : 0.25f;
+            _lendo = true; // o pavio da bomba fica parado em um terco: aqui o assunto e o poder
+
+            while (true)
+            {
+                var sequence = SequenceGenerator.Generate(3);
+                var doPoder = SequenceGenerator.Generate(3);
+                if (doPoder[0] == sequence[0]) doPoder[0] = (ArrowDirection)(((int)doPoder[0] + 1) % 4);
+
+                // o objeto voa do macaco do fundo ate a frente do jogador
+                GameObject item = ItemPoder.Criar(qual, null, esc * 1.25f);
+                Vector3 chao = _slots[0].transform.position + _slots[0].transform.forward * 1.8f; chao.y = 0f;
+                Vector3 de = chao + Vector3.up * 8f;
+                if (Lancador != null && Lancador.PontoMaco != null)
+                {
+                    Vector3 rumo = chao - Lancador.transform.position; rumo.y = 0f;
+                    Lancador.transform.rotation = Quaternion.LookRotation(rumo);
+                    Lancador.Tocar("jogaFrente");
+                    de = Lancador.PontoMaco.position;
+                }
+                SomRetro.Ruido(0.35f, 0.12f, 900f, "bandpass", 0.1f);
+                for (float t = 0f; t < 1f && item != null; t += Time.deltaTime / 0.75f)
+                {
+                    Vector3 q = Vector3.Lerp(de, chao, t); q.y += Mathf.Sin(t * Mathf.PI) * 5f;
+                    item.transform.position = q; item.transform.Rotate(0f, 500f * Time.deltaTime, 0f);
+                    yield return null;
+                }
+                if (item != null) item.transform.position = chao;
+
+                bool pegou = false, perdeu = false;
+                _hud.SetStatus(T("FILA DO PODER PRIMEIRO", "POWER-UP ROW FIRST"), new Color(0.45f, 0.92f, 1f));
+                _hud.ShowSequence(sequence, false);
+                _hud.ShowPowerUp(PowerUps.Nome(qual), doPoder);
+                solver.ClearListeners();
+                solver.OnPowerUpHit += n => { _hud.PowerUpHit(n); _slots[0].Acertou(); };
+                solver.OnPowerUpGot += () => pegou = true;
+                solver.OnPowerUpLost += () => perdeu = true;
+                solver.OnArrowHit += n => perdeu = true;   // comecou pela fila da bomba
+                solver.OnArrowMissed += () => perdeu = true;
+                solver.BeginTurn(sequence, -1);
+                solver.Oferecer(doPoder);
+
+                float prazo = Time.time + 12f;
+                while (!pegou && !perdeu && Time.time < prazo) yield return null;
+                solver.EndTurn();
+                solver.ClearListeners();
+                _hud.HidePowerUp();
+                _hud.ClearTurnVisuals();
+
+                if (pegou)
+                {
+                    SomRetro.Tom(784f, 0.08f, "square", 0.08f); SomRetro.Tom(1175f, 0.16f, "square", 0.08f, 0f, 0.09f);
+                    if (item != null) Destroy(item);
+                    _slots[0].Bolsa.Add(qual);
+                    StartCoroutine(JogaBombinha(qual, chao, esc));
+                    _hud.SetStatus(T("PODER GUARDADO", "POWER-UP STORED"), new Color(0.45f, 0.92f, 1f));
+                    yield break;
+                }
+
+                // perdeu: a bombinha estoura sem dano e o macaco do fundo joga outro
+                if (item != null) { Explosao.Criar(item.transform.position + Vector3.up * 0.3f, 0.3f); Destroy(item); }
+                SomRetro.Ruido(0.25f, 0.3f, 300f, "lowpass");
+                yield return SayText(T("A bombinha do poder estourou e ele se perdeu. Não tirou vida. Vamos de novo: faça a fila DE CIMA primeiro, sem errar.",
+                                       "The power-up's little bomb blew up and it is gone. No life lost. Let's try again: do the TOP row first, without a miss."));
+            }
+        }
+
+        private IEnumerator JogaBombinha(PowerUp qual, Vector3 de, float esc)
+        {
+            GameObject bombinha = ItemPoder.Criar(qual, null, esc * 1.25f, ItemPoder.Parte.SoBombinha);
+            if (bombinha == null) yield break;
+            Vector3 ate = de + (-_slots[0].transform.right - _slots[0].transform.forward * 0.55f).normalized * 9f; ate.y = 0.3f;
+            for (float t = 0f; t < 1f && bombinha != null; t += Time.deltaTime / 0.6f)
+            {
+                Vector3 q = Vector3.Lerp(de, ate, t); q.y += Mathf.Sin(t * Mathf.PI) * 4f;
+                bombinha.transform.position = q; bombinha.transform.Rotate(0f, 0f, 900f * Time.deltaTime);
+                yield return null;
+            }
+            if (bombinha == null) yield break;
+            Explosao.Criar(ate, 0.35f);
+            SomRetro.Ruido(0.35f, 0.3f, 220f, "lowpass");
+            Destroy(bombinha);
+        }
+
+        // Tira o primeiro poder da bolsa de quem usa e toca a cena dele.
+        private void UsaPoder(MonkeySlot quem, MonkeySlot alvo, string aviso)
+        {
+            if (quem.Bolsa.Count == 0) return;
+            PowerUp p = quem.Bolsa[0];
+            quem.Bolsa.RemoveAt(0);
+            bool ataque = PowerUps.EhAtaque(p);
+            _hud.SetStatus(aviso, ataque ? Palette.DynamiteRed : new Color(0.45f, 0.92f, 1f));
+            if (ataque) { SomRetro.Tom(520f, 0.09f, "sawtooth", 0.1f, 260f); SomRetro.Tom(390f, 0.14f, "sawtooth", 0.1f, 190f, 0.1f); }
+            else { SomRetro.Tom(660f, 0.08f, "square", 0.08f); SomRetro.Tom(880f, 0.08f, "square", 0.08f, 0f, 0.09f); SomRetro.Tom(1320f, 0.14f, "square", 0.08f, 0f, 0.18f); }
+            StartCoroutine(CenasDePoder.Tocar(this, p, quem, alvo, _banana, _shake));
+        }
+
+        // Mostra uma fala e espera o Espaco, com um lembrete proprio (o Espaco aqui FAZ alguma coisa, nao so avanca).
+        private IEnumerator EsperaEspaco(string fala, string lembrete)
+        {
+            SpeakText(fala);
+            _prompt.text = lembrete;
+            yield return null;
+            yield return EsperaTecla(k => k.spaceKey.wasPressedThisFrame);
+            _prompt.text = "";
+        }
+
+        private IEnumerator EsperaTecla(Func<Keyboard, bool> apertou)
+        {
+            yield return null; // nao aproveita o toque que trouxe ate aqui
+            while (true)
+            {
+                var k = Keyboard.current;
+                if (k != null && apertou(k)) yield break;
+                yield return null;
+            }
         }
 
         /// <summary>
