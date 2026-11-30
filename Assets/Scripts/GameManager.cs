@@ -350,6 +350,24 @@ namespace BananaRoulette
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
 
+            // F4 = tecla de teste: vence a partida na hora (os outros macacos saem voando) para ver o final da historia.
+            if (keyboard.f4Key.wasPressedThisFrame && TemMenuDaPartida && _running && Current != State.GameOver && _slots != null && _slots[0].IsAlive)
+            {
+                StopAllCoroutines();
+                for (int i = 0; i < _solvers.Count; i++) { _solvers[i].EndTurn(); _solvers[i].ClearListeners(); }
+                SomeOferta(false);
+                _oferta = PowerUp.Nenhum;
+                _hud.HidePowerUp();
+                _hud.ClearTurnVisuals();
+                _fuse.Stop();
+                _banana.gameObject.SetActive(false);
+                _slots[0].SetHolding(false);
+                for (int i = 1; i < _slots.Count; i++) if (_slots[i].IsAlive) _slots[i].Explode();
+                Current = State.GameOver;
+                StartCoroutine(EndMatch());
+                return;
+            }
+
             // Espaco: usa o poder guardado
             if (keyboard.spaceKey.wasPressedThisFrame && !PausaNoCaixote.Aberta && _slots != null && _slots[0].Guardado != PowerUp.Nenhum)
             {
