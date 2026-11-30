@@ -6,19 +6,24 @@ using UnityEngine.UI;
 namespace BananaRoulette
 {
     /// <summary>
-    /// A tela de fim: aparece no alto da tela, sem tampar a roda, para o jogador poder continuar olhando a partida.
+    /// A tela de fim. Nunca tampa a cena: o jogador continua vendo o que acontece atras dela.
     ///
-    /// QUANDO O JOGADOR SAI DA RODA (game over), no meio da partida:
-    ///   - o titulo, com um maco de dinamite 3D atras e o pavio queimando;
+    /// GAME OVER (o jogador saiu da roda, a partida continua):
+    ///   - o titulo no alto, com um maco de dinamite 3D atras e o pavio queimando;
     ///   - tres botoes: NOVA PARTIDA, ASSISTIR, MENU;
     ///   - se ninguem aperta nada, o pavio chega ao fim, a dinamite estoura e a partida nova comeca sozinha;
     ///   - NOVA PARTIDA estoura a dinamite na hora: a explosao e a passagem para a partida nova;
     ///   - ASSISTIR tira a tela e para o pavio; fica so um lembrete pequeno. Quando a partida acabar, a tela volta;
     ///   - MENU tira a tela e a camera anda ate a logo, como no "sair da partida" do menu.
     ///
-    /// QUANDO A PARTIDA ACABA: mesmo desenho, sem o botao ASSISTIR. Se o jogador venceu, nao ha pavio correndo.
+    /// FIM DE PARTIDA em que outro macaco venceu: o mesmo desenho, sem o botao ASSISTIR.
     ///
-    /// Enter = nova partida. Esc abre o menu da partida (que esconde esta tela enquanto estiver aberto).
+    /// VITORIA do jogador (vitoria = true): "VOCE GANHOU" em duas linhas e, embaixo dele, os botoes NOVA PARTIDA e
+    /// MENU, tudo numa coluna a esquerda, sem dinamite e sem pavio. Na direita fica o macaco dele comendo banana em
+    /// laco (a cena deixada por MenuAbertura.FinalDaVitoria). Como o HUD da partida esta escondido, esta tela vai
+    /// numa tela so dela.
+    ///
+    /// Enter = nova partida. Esc abre o menu da partida (que esconde esta tela); na vitoria, Esc = MENU.
     /// </summary>
     public class TelaDeFim : MonoBehaviour
     {
@@ -35,17 +40,40 @@ namespace BananaRoulette
         Text contagem;
         Image clarao;
         float queimado;
-        bool correndo, assistindo, saindo, suspensa;
+        bool correndo, assistindo, saindo, suspensa, vitoria;
 
         /// <summary>Monta (ou troca) a tela de fim.</summary>
-        public static void Mostrar(Transform hud, string titulo, Color cor, bool pavioCorrendo, bool podeAssistir)
+        public static void Mostrar(Transform hud, string titulo, Color cor, bool pavioCorrendo, bool podeAssistir, bool vitoria = false)
         {
             if (atual != null) Destroy(atual.gameObject);
-            var go = new GameObject("Tela de fim", typeof(RectTransform));
-            go.transform.SetParent(hud, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            GameObject go;
+            if (vitoria)
+            {
+                // uma tela propria, por cima de tudo, com a mesma escala da tela da partida
+                go = new GameObject("Tela de fim", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                Canvas nova = go.GetComponent<Canvas>(), daPartida = hud != null ? hud.GetComponentInParent<Canvas>(true) : null;
+                nova.renderMode = RenderMode.ScreenSpaceOverlay;
+                nova.sortingOrder = daPartida != null ? daPartida.sortingOrder + 1 : 20;
+                CanvasScaler escala = go.GetComponent<CanvasScaler>(), modelo = hud != null ? hud.GetComponentInParent<CanvasScaler>(true) : null;
+                if (modelo != null)
+                {
+                    escala.uiScaleMode = modelo.uiScaleMode; escala.referenceResolution = modelo.referenceResolution;
+                    escala.screenMatchMode = modelo.screenMatchMode; escala.matchWidthOrHeight = modelo.matchWidthOrHeight;
+                }
+                else
+                {
+                    escala.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; escala.referenceResolution = new Vector2(1920f, 1080f); escala.matchWidthOrHeight = 0.5f;
+                }
+            }
+            else
+            {
+                go = new GameObject("Tela de fim", typeof(RectTransform));
+                go.transform.SetParent(hud, false);
+                var rt = (RectTransform)go.transform;
+                rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            }
             atual = go.AddComponent<TelaDeFim>();
+            atual.vitoria = vitoria;
             atual.Monta(titulo, cor, pavioCorrendo, podeAssistir);
         }
 
@@ -87,11 +115,14 @@ namespace BananaRoulette
                 var img = foto.GetComponent<RawImage>(); img.texture = tela; img.raycastTarget = false;
             }
 
-            Text t = Contorno(UiFactory.CreateText(painel.transform, "Titulo", titulo, 104, TextAnchor.MiddleCenter, cor), 4f);
+            // na vitoria o macaco comendo banana fica na direita da tela (a camera o poe la); o titulo, em duas linhas,
+            // e os botoes, um embaixo do outro, ficam numa coluna a esquerda, sem tampar nada dele
+            Vector2 coluna = new Vector2(0.22f, 0.5f);
+            Text t = Contorno(UiFactory.CreateText(painel.transform, "Titulo", vitoria ? titulo.Replace(' ', '\n') : titulo, vitoria ? 150 : 104, TextAnchor.MiddleCenter, cor), vitoria ? 6f : 4f);
             t.fontStyle = FontStyle.Bold;
-            UiFactory.Anchor(t, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -300f), new Vector2(1700f, 140f));
+            if (vitoria) { t.lineSpacing = 0.86f; UiFactory.Anchor(t, coluna, coluna, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(760f, 360f)); }
+            else UiFactory.Anchor(t, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -300f), new Vector2(1700f, 150f));
 
-            // botoes
             string[] nomes = podeAssistir
                 ? new[] { T("NOVA PARTIDA", "NEW MATCH"), T("ASSISTIR", "WATCH"), "MENU" }
                 : new[] { T("NOVA PARTIDA", "NEW MATCH"), "MENU" };
@@ -104,7 +135,8 @@ namespace BananaRoulette
                     principal ? (Color)new Color32(0xF2, 0xC8, 0x4B, 0xFF) : (Color)new Color32(0x24, 0x18, 0x0A, 0xE6),
                     principal ? (Color)new Color32(0x24, 0x18, 0x0A, 0xFF) : Palette.BananaYellow, out rotulo);
                 rotulo.fontStyle = FontStyle.Bold;
-                UiFactory.Anchor(b, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x0 + i * (largura + vao), -470f), new Vector2(largura, 78f));
+                if (vitoria) UiFactory.Anchor(b, coluna, coluna, new Vector2(0.5f, 0.5f), new Vector2(0f, -130f - i * 98f), new Vector2(largura, 78f));
+                else UiFactory.Anchor(b, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x0 + i * (largura + vao), -470f), new Vector2(largura, 78f));
                 string qual = nomes[i];
                 if (i == 0) b.onClick.AddListener(NovaPartida);
                 else if (qual == "MENU") b.onClick.AddListener(Menu);
@@ -125,7 +157,8 @@ namespace BananaRoulette
             var crt = (RectTransform)c.transform; crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.offsetMin = crt.offsetMax = Vector2.zero;
             clarao = c.GetComponent<Image>(); clarao.color = new Color(1f, 0.9f, 0.5f, 0f); clarao.raycastTarget = false;
 
-            SomRetro.Tom(196f, 0.5f, "sawtooth", 0.12f, 98f); // a nota grave do fim
+            if (vitoria) { SomRetro.Tom(523f, 0.12f, "square", 0.08f); SomRetro.Tom(659f, 0.12f, "square", 0.08f, 0f, 0.12f); SomRetro.Tom(784f, 0.3f, "square", 0.08f, 0f, 0.24f); }
+            else SomRetro.Tom(196f, 0.5f, "sawtooth", 0.12f, 98f); // a nota grave do fim
         }
 
         void MontaBomba()
@@ -162,6 +195,7 @@ namespace BananaRoulette
             if (saindo || suspensa) return;
             var tec = Keyboard.current;
             if (tec != null && (tec.enterKey.wasPressedThisFrame || tec.numpadEnterKey.wasPressedThisFrame)) { NovaPartida(); return; }
+            if (vitoria && tec != null && tec.escapeKey.wasPressedThisFrame) { Menu(); return; }
 
             if (raizBomba != null) raizBomba.transform.Rotate(0f, 0f, Mathf.Sin(Time.unscaledTime * 9f) * 14f * Time.unscaledDeltaTime, Space.Self); // treme de leve
 
@@ -186,6 +220,8 @@ namespace BananaRoulette
             SomRetro.Tom(300f, 0.08f, "square", 0.05f);
             saindo = true;
             Arruma();
+            // na vitoria a camera esta com o ceu liso de fundo: devolve a floresta antes de ela viajar ate a logo
+            if (MenuAbertura.Atual != null) MenuAbertura.Atual.DesfazFinal(false);
             PausaNoCaixote.SairParaALogo(); // a camera anda ate a logo, como no "sair da partida"
         }
 
@@ -204,7 +240,7 @@ namespace BananaRoulette
             SomRetro.Ruido(0.7f, 0.7f, 180f, "lowpass");
             SomRetro.Tom(90f, 0.5f, "sine", 0.6f, 35f);
             var tremor = FindFirstObjectByType<CameraShake>();
-            if (tremor != null) tremor.Shake(0.35f, 0.4f);
+            if (tremor != null && !vitoria) tremor.Shake(0.35f, 0.4f); // na vitoria a camera esta fora do lugar da partida: sem tremor
             for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.22f)
             {
                 clarao.color = Color.Lerp(new Color(1f, 0.97f, 0.8f, 0f), new Color(1f, 0.72f, 0.2f, 1f), t);

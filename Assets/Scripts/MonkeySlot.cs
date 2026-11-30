@@ -273,6 +273,9 @@ namespace BananaRoulette
 
         public MacacoVisual Visual { get { return _visual; } }
 
+        /// <summary>Verdadeiro enquanto uma cena conduz a animacao deste macaco: o lugar para de escolher o laco por conta propria.</summary>
+        public bool EmCena;
+
         /// <summary>Animacao de arremesso para o lado onde o alvo esta.</summary>
         public void Arremessar(Vector3 alvo)
         {
@@ -326,6 +329,7 @@ namespace BananaRoulette
 
             if (_visual != null)
             {
+                if (EmCena) return; // uma cena (vitoria, final da historia) esta mandando na animacao dele
                 // Quanto mais curto o pavio, mais desesperado quem segura; os outros so se assustam no fim.
                 _visual.Suor = _isHolding ? Tensao : 0f; // quem segura sua cada vez mais
                 if (_isHolding) _visual.Laco(Tensao > 0.7f ? "segura3" : Tensao > 0.38f ? "segura2" : "segura1");
@@ -457,7 +461,7 @@ namespace BananaRoulette
         {
             StopAllCoroutines();
             _pisando = false;
-            if (_visual != null) { _visual.Suor = 0f; _visual.Laco("vence"); return; }
+            if (_visual != null) { EmCena = true; _visual.Suor = 0f; _visual.Laco("vence"); return; }
             StartCoroutine(CelebrateRoutine());
         }
 

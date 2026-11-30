@@ -772,8 +772,9 @@ namespace BananaRoulette
                 _hud.SetVisible(false);
                 if (_hud.TopFuse != null) _hud.TopFuse.Mostrar3D(false);
                 yield return MenuAbertura.Atual.FinalDaVitoria(Lancador, survivor, _banana);
-                _hud.SetVisible(true);
-                _hud.ClearTurnVisuals();
+                // a camera fica no macaco comendo banana; a tela de vitoria entra por cima, numa tela so dela
+                TelaDeFim.Mostrar(_hud.transform, T("VOCÊ GANHOU", "YOU WON"), Palette.BananaYellow, false, false, true);
+                yield break;
             }
             // Tela de fim nova (3D): titulo no alto, dinamite com pavio e botoes. Sem o menu da partida, a antiga.
             if (TemMenuDaPartida)

@@ -19,7 +19,7 @@ namespace BananaRoulette
     public class MacacoVisual : MonoBehaviour
     {
         [Serializable] class ClipeJ { public string nome; public float ini, fim; public int repete; }
-        [Serializable] class DadosJ { public float fps = 24f, duracao = 9f, raio = 15f; public ClipeJ[] clipes; public float[] roda; public float[] pisa; }
+        [Serializable] class DadosJ { public float fps = 24f, duracao = 9f, raio = 15f; public ClipeJ[] clipes; public float[] roda; public float[] pisa; public float[] bananaT; public string[] bananaE; }
 
         static GameObject modelo;
         static AnimationClip clipe;
@@ -36,6 +36,14 @@ namespace BananaRoulette
 
         /// <summary>Onde o pe bate na animacao "pisa", na medida da previa (x para o lado, z para a frente).</summary>
         public static Vector2 Pisa { get { Carrega(); return dados != null && dados.pisa != null && dados.pisa.Length >= 2 ? new Vector2(dados.pisa[0], dados.pisa[1]) : new Vector2(3.3f, 3.7f); } }
+
+        /// <summary>Banana da vitoria: em que segundo do clipe "comeBanana" ela muda de estado, e para qual.</summary>
+        public static float[] BananaT { get { Carrega(); return dados != null ? dados.bananaT : null; } }
+        public static string[] BananaE { get { Carrega(); return dados != null ? dados.bananaE : null; } }
+
+        /// <summary>Encaixes na mao: onde o punho segura a banana e a ponta dos dedos (onde a casca fica pendurada).</summary>
+        public Transform PontoBanana { get; private set; }
+        public Transform PontoDedos { get; private set; }
 
         Animation anim;
         AnimationState estado;
@@ -164,6 +172,8 @@ namespace BananaRoulette
                 else if (t.name.StartsWith("Ac_")) acessorios.Add(t);
                 else if (t.name.StartsWith("Orelha")) orelhas.Add(t);
                 else if (t.name.StartsWith("Cabeca")) cabeca = t;
+                else if (t.name.StartsWith("PontoBanana")) PontoBanana = t;
+                else if (t.name.StartsWith("PontoDedos")) PontoDedos = t;
             }
             MedeOrelhas();
             Vestir("", "", ""); // nasce sem nada na cabeca
@@ -280,6 +290,20 @@ namespace BananaRoulette
             laco = c; tLaco = 0f;
             if (umaVez == null) Mistura(0.18f);
         }
+
+        /// <summary>Poe uma animacao em laco comecando de um instante dela (em segundos), nao do zero.</summary>
+        public void LacoDe(string nome, float instante)
+        {
+            ClipeJ c;
+            if (!porNome.TryGetValue(nome, out c)) return;
+            laco = c; tLaco = Mathf.Repeat(instante, c.fim - c.ini);
+            if (umaVez == null) Mistura(0.18f);
+        }
+
+        /// <summary>O nome da animacao em laco, onde ela esta (em segundos) e se uma animacao de uma vez so esta por cima.</summary>
+        public string LacoAtual { get { return laco != null ? laco.nome : ""; } }
+        public float TempoDoLaco { get { return tLaco; } }
+        public bool EmUmaVez { get { return umaVez != null; } }
 
         /// <summary>Toca uma animacao de uma vez so. ficaNoFim = para no ultimo quadro (explosao).</summary>
         public void Tocar(string nome, bool ficaNoFim = false, int voltas = 1)

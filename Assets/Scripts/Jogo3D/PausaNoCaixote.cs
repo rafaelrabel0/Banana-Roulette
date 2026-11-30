@@ -54,7 +54,7 @@ namespace BananaRoulette
                 else if (acao == "sair") p.StartCoroutine(p.SaiAteALogo());
             };
             p.MontarTela(canvas);
-            Aberta = false;
+            Aberta = false; Travada = false;
             return p;
         }
 
@@ -112,6 +112,8 @@ namespace BananaRoulette
         }
 
         bool saindo;
+        /// <summary>A tela de vitoria trava o menu da partida: ali o Esc leva direto para o menu inicial.</summary>
+        public static bool Travada;
 
         // Sair da partida sem corte: a camera anda ate a frente do caixote principal (a logo do jogo) e so
         // entao a cena do menu e carregada, ja na tela "aperte qualquer tecla", com a camera no mesmo lugar.
@@ -155,7 +157,7 @@ namespace BananaRoulette
 
         void Update()
         {
-            if (saindo) return;
+            if (saindo || Travada) return;
             var tec = Keyboard.current;
             bool esc = tec != null && tec.escapeKey.wasPressedThisFrame;
 

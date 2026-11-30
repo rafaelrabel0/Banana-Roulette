@@ -646,39 +646,63 @@ namespace BananaRoulette
 
         // ------------------------------------------------------------------ final da historia (o jogador venceu)
 
-        /// <summary>
-        /// O fim da historia, em tres planos, para quem vence a partida:
-        ///   1. acabaram as bombas: o macaco do fundo pega a ultima, acesa, e joga para o alto;
-        ///   2. corte para o ceu: ela cai no colo do aviador que tinha jogado a bituca, com o pavio no fim
-        ///      (o aviao nao aparece explodindo);
-        ///   3. corte para o rosto do jogador olhando para cima: o clarao da explosao ilumina a cara dele, ele olha
-        ///      para a camera, da uma risadinha e come uma banana.
-        /// Enter ou Esc pulam. No fim a camera volta para onde estava.
-        /// O aviador e o da abertura: a animacao dele e amostrada do plano 5 (a ultima tragada), sem tocar a abertura.
-        /// </summary>
+        // O que o final mexe na tela e precisa ser devolvido quando a partida acabar.
+        bool finalAtivo; Color fundoAntes; CameraClearFlags limpaAntes; bool nevoaAntes;
+        readonly System.Collections.Generic.List<Canvas> telasDoFinal = new System.Collections.Generic.List<Canvas>();
+        readonly System.Collections.Generic.List<GameObject> presosDoFinal = new System.Collections.Generic.List<GameObject>();
+        static readonly Color CeuDoFinal = new Color32(0x8E, 0xC5, 0xE8, 0xFF);
+
         /// <summary>Em que ponto a cena final esta (serve para conferir por foto).</summary>
         public static string EtapaDoFinal = "";
 
+        /// <summary>
+        /// Devolve o que o final da historia mudou: o fundo e a nevoa da camera e, com tudo = true, as telas e as pecas
+        /// presas na camera que ele escondeu. A tela de vitoria chama sem "tudo" antes de a camera viajar ate a logo
+        /// (para a floresta aparecer certa no caminho); o fim da partida chama com tudo.
+        /// </summary>
+        public void DesfazFinal(bool tudo = true)
+        {
+            if (finalAtivo)
+            {
+                finalAtivo = false;
+                cam.clearFlags = limpaAntes; cam.backgroundColor = fundoAntes; RenderSettings.fog = nevoaAntes;
+            }
+            if (!tudo) return;
+            foreach (Canvas c in telasDoFinal) if (c != null) c.enabled = true;
+            foreach (GameObject g in presosDoFinal) if (g != null) g.SetActive(true);
+            telasDoFinal.Clear(); presosDoFinal.Clear();
+        }
+
+        void CeuLimpo() { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = CeuDoFinal; RenderSettings.fog = false; }
+
+        /// <summary>
+        /// O fim da historia, para quem vence a partida. Termina com a camera no macaco do jogador, que fica comendo
+        /// banana em laco: e por cima disso que a tela "VOCE GANHOU" aparece (TelaDeFim). Enter ou Esc pulam para la.
+        ///   1. acabaram as bombas: o macaco do fundo pega a ultima, acesa, e joga para o alto;
+        ///   2. o aviador que jogou a bituca esta rindo, debochado; a bomba cai no colo dele; ele para de rir, olha para
+        ///      baixo, a camera mostra o pavio no fim, e ele encara a camera, serio (o aviao nao aparece explodindo);
+        ///   3. o macaco do jogador, sorrindo o tempo todo: olha para o alto, o clarao acende o rosto, ele gargalha,
+        ///      pega uma banana, descasca e morde.
+        /// </summary>
         public IEnumerator FinalDaVitoria(MacacoVisual lancador, MonkeySlot eu, BananaCarrier bomba)
         {
-            Vector3 p0 = cam.transform.position; Quaternion r0 = cam.transform.rotation; float f0 = cam.fieldOfView;
             bool pulou = false;
-            System.Func<bool> pula = () =>
+            Func<bool> pula = () =>
             {
                 var k = Keyboard.current;
-                if (k != null && (k.enterKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame)) pulou = true;
+                if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame)) pulou = true;
                 return pulou;
             };
             MusicaRetro.Tocar(MusicaRetro.Clima.Vilao);
             MusicaRetro.Perigo = 0f;
+            PausaNoCaixote.Travada = true; // na vitoria o Esc nao abre o menu da partida
 
-            // tela limpa: some todo o HUD (inclusive o pavio 3D preso na camera) enquanto a cena toca
-            var telas = new System.Collections.Generic.List<Canvas>();
-            foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (c.enabled && !c.name.StartsWith("Tela")) { c.enabled = false; telas.Add(c); } // menos a tela do efeito de pixel
-            var presos = new System.Collections.Generic.List<GameObject>();
-            foreach (Transform filho in cam.transform) if (filho.gameObject.activeSelf) { filho.gameObject.SetActive(false); presos.Add(filho.gameObject); }
-            Color fundo0 = cam.backgroundColor; CameraClearFlags limpa0 = cam.clearFlags; bool nevoa0 = RenderSettings.fog;
-            Color ceu = new Color32(0x8E, 0xC5, 0xE8, 0xFF);
+            // tela limpa: some todo o HUD (menos a tela do efeito de pixel) e o que estiver preso na camera
+            foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.enabled && !c.name.StartsWith("Tela")) { c.enabled = false; telasDoFinal.Add(c); }
+            foreach (Transform filho in cam.transform)
+                if (filho.gameObject.activeSelf) { filho.gameObject.SetActive(false); presosDoFinal.Add(filho.gameObject); }
+            if (!finalAtivo) { finalAtivo = true; fundoAntes = cam.backgroundColor; limpaAntes = cam.clearFlags; nevoaAntes = RenderSettings.fog; }
             EtapaDoFinal = "comeco";
 
             // ---- 1. a ultima bomba vai para o alto ----
@@ -724,95 +748,170 @@ namespace BananaRoulette
                 bomba.gameObject.SetActive(false);
             }
 
-            // ---- 2. o aviador recebe ----
-            Transform aviador = null;
-            foreach (Transform t in mundo) if (t.name.StartsWith("Aviador")) aviador = t;
-            if (aviador != null && !pulou)
-            {
-                aviador.gameObject.SetActive(true);
-                cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = ceu; RenderSettings.fog = false; // la em cima e ceu azul
-                var colo = new GameObject("Bomba no colo do aviador");
-                colo.transform.SetParent(aviador, false);
-                BananaCarrier pv = BananaCarrier.Montar3D(colo, 0.5f, GameSettings.Bomb);
-                bool bateu = false;
-                const float dura = 3.0f;
-                for (float t = 0f; t < dura && !pula(); t += Time.deltaTime)
-                {
-                    tocador.IrPara(21.6f + t * 0.5f); // o plano 5 da abertura: ele voando, cigarro na mao
-                    float cai = Mathf.Clamp01(t / 0.55f);
-                    EtapaDoFinal = t > 2.3f ? "aviador2" : t > 0.7f ? "aviador1" : EtapaDoFinal;
-                    colo.transform.localPosition = new Vector3(0f, Mathf.Lerp(12f, 1.35f, cai * cai), 1.75f);
-                    colo.transform.localRotation = Quaternion.Euler(0f, 0f, 18f + (1f - cai) * 400f);
-                    if (pv != null) pv.UpdateFuseVisual(Mathf.Lerp(0.86f, 0.995f, t / dura));
-                    if (!bateu && cai >= 1f) { bateu = true; SomRetro.Tom(140f, 0.12f, "sine", 0.3f, 80f); SomRetro.Ruido(4f, 0.08f, 6000f, "highpass"); }
-                    float fecha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.9f) / 1.6f)); // vai fechando no rosto e na bomba
-                    // de lado e de cima, para ver o colo por tras do para-brisa; vai fechando no rosto e na bomba
-                    cam.transform.position = aviador.TransformPoint(Vector3.Lerp(new Vector3(-12f, 8f, 8f), new Vector3(-8.8f, 6.3f, 6.2f), fecha));
-                    cam.transform.LookAt(aviador.TransformPoint(new Vector3(0f, 2.7f, 1.0f)));
-                    cam.fieldOfView = 36f;
-                    yield return null;
-                }
-                Destroy(colo);
-                aviador.gameObject.SetActive(false);
-            }
+            // ---- 2. o aviador ----
+            if (!pulou) yield return CenaDoAviador(pula);
 
-            // ---- 3. o rosto do jogador, o clarao, a risadinha e a banana ----
-            GameObject banana = null;
-            if (eu != null && eu.Visual != null && !pulou)
-            {
-                eu.Visual.Suor = 0f;
-                eu.Visual.Laco("olhaCima");
-                Vector3 frente = eu.transform.forward;
-                // de baixo para cima: o fundo e o ceu, que e de onde vem a luz
-                cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = ceu; RenderSettings.fog = false;
-                System.Func<Vector3> ondeACamera = () => eu.Cabeca + frente * 3.3f + eu.transform.right * 0.9f - Vector3.up * 1.1f;
-                bool clareou = false, riu = false;
-                for (float t = 0f; t < 5.2f && !pula(); t += Time.deltaTime)
-                {
-                    cam.transform.position = ondeACamera();
-                    cam.transform.LookAt(eu.Cabeca + Vector3.up * 0.1f);
-                    cam.fieldOfView = Mathf.Lerp(42f, 36f, t / 5.2f);
-                    EtapaDoFinal = t > 4.3f ? "banana" : t > 2.5f ? "riso" : t > 1.05f ? "clarao" : t > 0.5f ? "olha" : EtapaDoFinal;
-                    if (!clareou && t >= 0.9f)
-                    {
-                        // a explosao la em cima: so o som, de longe, e a luz na cara dele
-                        clareou = true;
-                        SomRetro.Ruido(1.4f, 0.5f, 140f, "lowpass"); SomRetro.Tom(70f, 0.9f, "sine", 0.4f, 30f);
-                        StartCoroutine(ClaraoNaCara(eu));
-                    }
-                    if (!riu && t >= 2.1f)
-                    {
-                        riu = true;
-                        eu.Visual.Tocar("riso", true);
-                        banana = MonkeySlot.NovaBanana();
-                        banana.transform.SetParent(eu.Visual.PontoMaco, false);
-                        banana.transform.localPosition = new Vector3(0f, 0.9f, 0f); // sobra para cima do punho, para aparecer
-                        banana.transform.localRotation = Quaternion.Euler(0f, 90f, 90f);
-                        banana.transform.localScale = Vector3.one * 2.1f;
-                        VisualRetro.Converter(banana);
-                        SomRetro.Grito(520f, 640f, 0.07f, 0.3f, 0.5f); SomRetro.Grito(560f, 680f, 0.07f, 0.3f, 0.62f); SomRetro.Grito(600f, 720f, 0.09f, 0.3f, 0.74f);
-                        MusicaRetro.Tocar(MusicaRetro.Clima.Alegria);
-                    }
-                    yield return null;
-                }
-            }
-            if (banana != null) Destroy(banana);
-            if (eu != null && eu.Visual != null) eu.Visual.Laco("vence");
-
-            // a camera volta para o lugar da partida, com a floresta e o HUD de volta
-            cam.clearFlags = limpa0; cam.backgroundColor = fundo0; RenderSettings.fog = nevoa0;
-            foreach (Canvas c in telas) if (c != null) c.enabled = true;
-            foreach (GameObject g in presos) if (g != null) g.SetActive(true);
+            // ---- 3. o jogador (termina com ele comendo banana em laco, e a camera fica nele) ----
+            yield return CenaDoJogador(eu, pula);
             EtapaDoFinal = "fim";
-            Vector3 pa = cam.transform.position; Quaternion ra = cam.transform.rotation; float fa = cam.fieldOfView;
-            for (float t = 0f; t < 1f; t += Time.deltaTime / (pulou ? 0.25f : 0.9f))
+        }
+
+        // Plano 2. Um modelo so do aviador (Resources/Jogo/aviador-final.glb), com animacao propria de 7,6 s feita na
+        // previa (poseAviadorFinal). Os instantes abaixo sao os de la: ri ate 2,2 s, quando a bomba cai no colo; olha
+        // para baixo; de 3,4 a 5,0 s a camera mostra o pavio de perto; de 5,0 em diante ele vira e encara a camera.
+        // No modelo o X vem espelhado: um ponto (x, y, z) da previa fica em (-x, y, z) aqui.
+        IEnumerator CenaDoAviador(Func<bool> pula)
+        {
+            Transform velho = null;
+            foreach (Transform t in mundo) if (t.name.StartsWith("Aviador")) velho = t;
+            var modelo = Resources.Load<GameObject>("Jogo/aviador-final");
+            AnimationClip[] clipes = Resources.LoadAll<AnimationClip>("Jogo/aviador-final");
+            if (velho == null || modelo == null || clipes.Length == 0 || !clipes[0].legacy) yield break;
+
+            GameObject inst = Instantiate(modelo, velho.parent);
+            inst.name = "Aviador do final";
+            inst.transform.localPosition = velho.localPosition; // la no alto, onde ele voa na abertura
+            inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one;
+            VisualRetro.Converter(inst);
+            foreach (Camera c in inst.GetComponentsInChildren<Camera>(true)) c.enabled = false;
+            Transform av = inst.transform;
+            foreach (Transform t in inst.transform) if (t.name.StartsWith("Aviador")) av = t;
+            Animation anim = inst.GetComponent<Animation>();
+            if (anim == null) anim = inst.AddComponent<Animation>();
+            anim.playAutomatically = false; anim.Stop();
+            if (anim.GetClip("final") == null) anim.AddClip(clipes[0], "final");
+            AnimationState est = anim["final"];
+            float duracao = clipes[0].length;
+
+            // a bomba que vai cair no colo dele (entre a barriga e o para-brisa)
+            var colo = new GameObject("Bomba no colo do aviador");
+            colo.transform.SetParent(av, false);
+            BananaCarrier pv = BananaCarrier.Montar3D(colo, 0.5f, GameSettings.Bomb);
+            Transform faisca = null;
+            foreach (Transform t in colo.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Faisca")) faisca = t;
+
+            CeuLimpo();
+            const float Cai = 2.2f, Pavio0 = 3.4f, Pavio1 = 5.0f, Fim = 7.6f;
+            float proxRiso = 0.1f; bool bateu = false, encarou = false;
+            for (float u = 0f; u < Fim && !pula(); u += Time.deltaTime)
             {
-                float s = t * t * (3f - 2f * t);
-                cam.transform.SetPositionAndRotation(Vector3.Lerp(pa, p0, s), Quaternion.Slerp(ra, r0, s));
-                cam.fieldOfView = Mathf.Lerp(fa, f0, s);
+                est.enabled = true; est.weight = 1f; est.time = Mathf.Min(u, duracao - 0.02f);
+                anim.Sample();
+                est.enabled = false;
+
+                // a bomba chega do alto e fica no colo, o pavio acabando
+                float cai = Mathf.Clamp01((u - (Cai - 0.45f)) / 0.45f);
+                if (colo.activeSelf != (u >= Cai - 0.45f)) colo.SetActive(u >= Cai - 0.45f);
+                colo.transform.localPosition = new Vector3(0f, Mathf.Lerp(13f, 0.9f, cai * cai), 1.9f);
+                // para em pe no colo, encostado nele, com o pavio para cima: e o que aparece acima do para-brisa
+                colo.transform.localRotation = Quaternion.Euler(0f, 0f, -110f + (1f - cai) * 420f);
+                // o pavio queima devagar ate a camera chegar perto; e nesse plano que ele encurta a olhos vistos
+                float queimado = u < Pavio0 ? Mathf.Lerp(0.60f, 0.66f, Mathf.Clamp01((u - Cai) / (Pavio0 - Cai)))
+                    : u < Pavio1 ? Mathf.Lerp(0.66f, 0.93f, (u - Pavio0) / (Pavio1 - Pavio0))
+                    : Mathf.Lerp(0.93f, 0.99f, (u - Pavio1) / (Fim - Pavio1));
+                if (pv != null && colo.activeSelf) pv.UpdateFuseVisual(queimado);
+                if (!bateu && u >= Cai)
+                {
+                    bateu = true;
+                    SomRetro.Tom(140f, 0.12f, "sine", 0.3f, 80f);
+                    SomRetro.Ruido(Fim - Cai, 0.07f, 6000f, "highpass"); // o pavio chiando
+                }
+                if (u < Cai - 0.05f && u >= proxRiso) { proxRiso += 0.21f; SomRetro.Grito(250f, 190f, 0.09f, 0.28f); } // a risada dele, grave
+                if (!encarou && u >= Pavio1 + 0.6f) { encarou = true; SomRetro.Tom(110f, 0.8f, "triangle", 0.12f, 98f); }
+
+                if (u < Pavio0)
+                {
+                    // de frente e de cima: ele rindo, e o colo aparecendo para a bomba cair a vista
+                    Vector3 treme = u >= Cai && u < Cai + 0.2f ? UnityEngine.Random.insideUnitSphere * 0.03f : Vector3.zero;
+                    cam.transform.position = av.TransformPoint(new Vector3(-5.5f, 6.5f, 8.5f)) + treme;
+                    cam.transform.LookAt(av.TransformPoint(new Vector3(0f, 3.4f, 1.0f)));
+                    cam.fieldOfView = Mathf.Lerp(40f, 36f, u / Pavio0);
+                    EtapaDoFinal = u > 2.75f ? "avOlha" : u > 1.0f ? "avRi" : EtapaDoFinal;
+                }
+                else if (u < Pavio1)
+                {
+                    // o que ele esta olhando: o pavio quase no fim. De lado e de perto, com o ceu atras da faisca
+                    // (de cima, na frente do rosto dele, a moldura do para-brisa tampava tudo)
+                    Vector3 alvo = faisca != null ? faisca.position : colo.transform.position;
+                    cam.transform.position = av.TransformPoint(new Vector3(-2.8f, 3.2f, 1.2f));
+                    cam.transform.LookAt(alvo);
+                    cam.fieldOfView = Mathf.Lerp(30f, 22f, (u - Pavio0) / (Pavio1 - Pavio0));
+                    if (u > Pavio0 + 0.8f) EtapaDoFinal = "avPavio";
+                }
+                else
+                {
+                    // do lado para onde ele vira o rosto: encara a camera, serio
+                    cam.transform.position = av.TransformPoint(new Vector3(7f, 5.5f, 5.8f));
+                    cam.transform.LookAt(av.TransformPoint(new Vector3(0f, 4.9f, 0.3f)));
+                    cam.fieldOfView = Mathf.Lerp(32f, 27f, (u - Pavio1) / (Fim - Pavio1));
+                    if (u > Pavio1 + 1.3f) EtapaDoFinal = "avEncara";
+                }
                 yield return null;
             }
-            cam.transform.SetPositionAndRotation(p0, r0); cam.fieldOfView = f0;
+            Destroy(inst);
+        }
+
+        // Plano 3, e o estado em que a cena acaba: o macaco do jogador, sempre sorrindo. A camera fica parada nele,
+        // de baixo para cima, com o ceu de fundo. No fim ele esta no laco "comeBanana" com a banana na mao.
+        IEnumerator CenaDoJogador(MonkeySlot eu, Func<bool> pula)
+        {
+            if (eu == null || eu.Visual == null) yield break;
+            MacacoVisual m = eu.Visual;
+            eu.EmCena = true; // o lugar na roda para de escolher a animacao dele
+            m.Suor = 0f;
+            m.Laco("olhaCima");
+            yield return null; // um quadro, para a pose valer antes de medir onde esta a cabeca
+
+            CeuLimpo();
+            Vector3 cab = eu.Cabeca, frente = eu.transform.forward;
+            cam.transform.position = cab + frente * 4.6f + eu.transform.right * 0.9f - Vector3.up * 1.0f;
+            cam.transform.LookAt(cab - Vector3.up * 0.45f); // um pouco abaixo do rosto: a mao com a banana cabe no quadro
+            cam.fieldOfView = 40f;
+            EtapaDoFinal = "olha";
+
+            for (float t = 0f; t < 0.9f && !pula(); t += Time.deltaTime) yield return null;
+            if (!pula())
+            {
+                // a explosao la em cima: so o som, de longe, e a luz na cara dele
+                SomRetro.Ruido(1.4f, 0.5f, 140f, "lowpass"); SomRetro.Tom(70f, 0.9f, "sine", 0.4f, 30f);
+                StartCoroutine(ClaraoNaCara(eu));
+                for (float t = 0f; t < 0.55f && !pula(); t += Time.deltaTime) { if (t > 0.12f) EtapaDoFinal = "clarao"; yield return null; }
+            }
+            if (!pula())
+            {
+                m.Laco("gargalha");
+                MusicaRetro.Tocar(MusicaRetro.Clima.Alegria);
+                for (int i = 0; i < 6; i++) SomRetro.Grito(500f + 25f * (i % 3), 640f + 25f * (i % 3), 0.07f, 0.3f, 0.15f * i);
+                for (float t = 0f; t < 1.7f && !pula(); t += Time.deltaTime) { if (t > 0.6f) EtapaDoFinal = "gargalha"; yield return null; }
+            }
+
+            // a banana: o laco comeca no ponto em que a mao sobe, vinda de fora do quadro, ja com uma banana inteira
+            MusicaRetro.Tocar(MusicaRetro.Clima.Alegria);
+            m.LacoDe("comeBanana", 9.5f);
+            BananaDeComer.Criar(m);
+            // espera ele descascar e dar a primeira mordida; ai a tela "VOCE GANHOU" entra por cima
+            for (float t = 0f; t < 6f && !pula(); t += Time.deltaTime)
+            {
+                float tl = m.TempoDoLaco;
+                EtapaDoFinal = tl > 9f || tl < 0.85f ? "pega" : tl < 1.4f ? "descasca" : "morde";
+                if (tl > 1.95f && tl < 9f) break;
+                yield return null;
+            }
+
+            // abre lugar para a tela "VOCE GANHOU": a camera recua um pouco e o macaco vai para a direita do quadro.
+            // O titulo e os botoes ficam na coluna da esquerda, e a mao com a casca (que ele joga para a direita)
+            // nunca fica atras de um botao.
+            Vector3 p0 = cam.transform.position, p1 = cab + frente * 5.6f + eu.transform.right * 0.9f - Vector3.up * 1.0f;
+            Vector3 alvo = cab - Vector3.up * 0.55f, dir = alvo - p1, lado = Vector3.Cross(Vector3.up, dir).normalized;
+            float largura = 2f * dir.magnitude * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+            Quaternion r0 = cam.transform.rotation, r1 = Quaternion.LookRotation(alvo - lado * largura * 0.15f - p1);
+            for (float t = 0f; t < 1f && !pula(); t += Time.deltaTime / 0.7f)
+            {
+                float k = t * t * (3f - 2f * t);
+                cam.transform.position = Vector3.Lerp(p0, p1, k); cam.transform.rotation = Quaternion.Slerp(r0, r1, k);
+                yield return null;
+            }
+            cam.transform.position = p1; cam.transform.rotation = r1;
         }
 
         // A luz da explosao no ceu batendo no rosto: uma luz laranja acima dele e a pele clareando em pulsos.
@@ -907,6 +1006,7 @@ namespace BananaRoulette
         // Desmonta a partida: some tudo o que nasceu depois dela e a cena volta a ser a do menu.
         void EncerraPartida()
         {
+            DesfazFinal(); // se a partida acabou na tela de vitoria, devolve o fundo, a nevoa e as telas escondidas
             foreach (GameObject go in gameObject.scene.GetRootGameObjects())
                 if (!antesDaPartida.Contains(go)) Destroy(go);
             foreach (Transform filho in cam.transform)
