@@ -192,6 +192,7 @@ namespace BananaRoulette
             _banana.gameObject.SetActive(false);
             _speechBox.gameObject.SetActive(false);
             yield return new WaitForSeconds(1.4f); // a camera chegando
+            CaixaEmbaixo(true); // a fala fica embaixo o tutorial inteiro: no alto ela tampava as filas de teclas
             _speechBox.gameObject.SetActive(true);
 
             // ---- 1. este e voce ----
@@ -256,7 +257,6 @@ namespace BananaRoulette
             _fuse.StartFuse(48f);
             if (_hud.TopFuse != null) _hud.TopFuse.ResetFuse();
             _lendo = true;
-            CaixaEmbaixo(true); // a fila do poder aparece no alto: a fala desce para nao tampar
             yield return SayText(T("Vai aparecer uma segunda fila de teclas, em cima da sua. Faça PRIMEIRO a fila do poder. Se você começar pela da bomba, errar ou demorar, a bombinha dele estoura: não tira vida, mas o poder se perde.",
                                    "A second row of keys will show up above yours. Do the power-up row FIRST. If you start with the bomb row, miss or take too long, its little bomb blows up: no life lost, but the power-up is gone."));
             yield return PegaPoder(PowerUp.VidaExtra);
@@ -292,7 +292,6 @@ namespace BananaRoulette
                                    "His hands are stuck: two seconds unable to press anything. The other monkeys grab power-ups too, and they attack you as well."));
 
             // ---- 8. emojis e gracinha ----
-            CaixaEmbaixo(false);
             SpeakText(T("Por último: as carinhas no canto de cima, à direita, são os seus emojis. Aperte uma tecla de 1 a 6 para mandar um.",
                         "Last thing: the faces at the top right are your emojis. Press a key from 1 to 6 to send one."));
             _prompt.text = T("1 a 6 para mandar um emoji", "1 to 6 to send an emoji");
@@ -317,8 +316,8 @@ namespace BananaRoulette
             _endButtons.SetActive(true);
         }
 
-        // Nos passos dos poderes a caixa de fala vai para a parte de baixo da tela, mais estreita (entre os rostos e os
-        // poderes guardados), porque a fila de teclas do poder aparece no alto, bem onde ela ficava.
+        // A caixa de fala fica na parte de baixo da tela, mais estreita (entre os rostos e os poderes guardados):
+        // no alto ela tampava a fila de teclas do poder. Decisao do Rafael em 30/11/2026: embaixo no tutorial inteiro.
         private void CaixaEmbaixo(bool embaixo)
         {
             var caixa = _speechBox.rectTransform;
