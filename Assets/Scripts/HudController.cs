@@ -7,7 +7,7 @@ namespace BananaRoulette
 {
     /// <summary>
     /// HUD da partida: fileira de teclas, contador de macacos, quem esta com a
-    /// banana e a tela de fim. As teclas somem nas rodadas finais, de proposito.
+    /// banana e a tela de fim. As teclas so somem quando alguem usa o poder Nevoa (nao ha mais rodada de memoria).
     /// </summary>
     public class HudController : MonoBehaviour
     {

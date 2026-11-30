@@ -381,7 +381,9 @@ namespace BananaRoulette
                 return;
             }
 
-            if (Current == State.GameOver && !TelaDeFim.Ativa && keyboard.enterKey.wasPressedThisFrame)
+            // So no greybox (sem a tela de fim nova). Com ela, o Enter e dela; e, durante a cena de vitoria, o Enter so
+            // pula a cena. Antes, o Enter apertado no meio da cena comecava outra partida e a tela "VOCE GANHOU" ficava.
+            if (Current == State.GameOver && !TemMenuDaPartida && !TelaDeFim.Ativa && keyboard.enterKey.wasPressedThisFrame)
             {
                 AppEntry.GoTo(AppEntry.Screen.Game);
             }
@@ -465,7 +467,6 @@ namespace BananaRoulette
 
             int length = _config.SequenceLengthFor(AliveCount);
             var sequence = SequenceGenerator.Generate(length);
-            bool memoryRound = AliveCount <= _config.hideHudAtAliveCount;
 
             _turnResolved = false;
 
@@ -473,7 +474,7 @@ namespace BananaRoulette
             // esta com a banana, o que importa e ver a banana girando na roda.
             if (holder.IsHuman)
             {
-                _hud.ShowSequence(sequence, memoryRound);
+                _hud.ShowSequence(sequence, false);
                 _hud.SetStatus(Loc.Get("game.yourturn"), Palette.BananaYellow);
             }
             else
@@ -485,7 +486,7 @@ namespace BananaRoulette
             solver.ClearListeners();
             solver.OnArrowHit += progress =>
             {
-                if (holder.IsHuman && !memoryRound) _hud.RegisterHit(progress);
+                if (holder.IsHuman && !_memoriaAtual) _hud.RegisterHit(progress);
                 holder.Acertou();
                 SomRetro.Tom(660f + 110f * Mathf.Min(progress, 6), 0.05f, "square", 0.05f); // cada acerto sobe um degrau
             };
@@ -515,7 +516,7 @@ namespace BananaRoulette
             };
 
             solver.BeginTurn(sequence, _lastPasserIndex);
-            _solverAtual = solver; _seqAtual = sequence; _memoriaAtual = memoryRound;
+            _solverAtual = solver; _seqAtual = sequence; _memoriaAtual = false;
 
             // Poder: so aparece para quem esta com a bomba e nao esta guardando outro. A primeira tecla dele
             // nunca e igual a primeira da bomba, para a primeira tecla apertada dizer qual dos dois ele escolheu.
@@ -534,7 +535,7 @@ namespace BananaRoulette
                 solver.Oferecer(seqPoder);
                 _ofertaAte = Time.time + PrazoDoPoder;
                 StartCoroutine(EntregaItem(_oferta, holder));
-                if (holder.IsHuman && !memoryRound) _hud.ShowPowerUp(PowerUps.Nome(_oferta), seqPoder);
+                if (holder.IsHuman) _hud.ShowPowerUp(PowerUps.Nome(_oferta), seqPoder);
             }
 
             bool hintShown = false;
@@ -771,7 +772,9 @@ namespace BananaRoulette
             {
                 _hud.SetVisible(false);
                 if (_hud.TopFuse != null) _hud.TopFuse.Mostrar3D(false);
+                int estaPartida = MenuAbertura.Atual.Partida;
                 yield return MenuAbertura.Atual.FinalDaVitoria(Lancador, survivor, _banana);
+                if (MenuAbertura.Atual == null || MenuAbertura.Atual.Partida != estaPartida) yield break; // a partida ja foi desmontada
                 // a camera fica no macaco comendo banana; a tela de vitoria entra por cima, numa tela so dela
                 TelaDeFim.Mostrar(_hud.transform, T("VOCÊ GANHOU", "YOU WON"), Palette.BananaYellow, false, false, true);
                 yield break;

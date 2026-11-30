@@ -655,6 +655,73 @@ namespace BananaRoulette
         /// <summary>Em que ponto a cena final esta (serve para conferir por foto).</summary>
         public static string EtapaDoFinal = "";
 
+        /// <summary>Sobe a cada partida montada. Serve para uma cena comprida saber se a partida dela ainda existe.</summary>
+        public int Partida { get; private set; }
+        int partidaDoFinal;
+        bool FinalCaducou { get { return partidaDoFinal != Partida; } }
+
+        // ---- a floresta atras do macaco, na vitoria ----
+        // Atras do lugar do jogador quase nao ha floresta: a abertura nunca olha para la, e a clareira da partida
+        // (Mundo.Clareira) apaga tronco, copa e pedra entre a camera da partida e a roda. Na vitoria a camera olha
+        // justamente para la, e o macaco ficava sozinho num gramado. Entao, so durante o final:
+        //   1. volta a mostrar o que a clareira apagou ATRAS dele (o que fica entre ele e a camera continua apagado);
+        //   2. poe atras dele uma copia da floresta que fica atras dos caixotes, com meia volta em torno do centro da
+        //      roda: e a mesma floresta que o jogador viu a partida inteira.
+        // DesfazFinal tira as duas coisas.
+        readonly System.Collections.Generic.List<Renderer> religadosDoFinal = new System.Collections.Generic.List<Renderer>();
+        GameObject fundoDoFinal;
+
+        void MontaFundoDoFinal(MonkeySlot eu)
+        {
+            TiraFundoDoFinal();
+            Transform cenario = null;
+            foreach (Transform t in mundo) if (t.name.StartsWith("Cenario")) cenario = t;
+            if (cenario == null || eu == null) return;
+            Vector3 lugar = eu.transform.position, atras = -eu.transform.forward;
+            atras.y = 0f; atras.Normalize();
+
+            // 1. o que a clareira apagou atras dele
+            foreach (Renderer r in cenario.GetComponentsInChildren<Renderer>(false))
+            {
+                if (r.enabled) continue;
+                Vector3 c = r.bounds.center - lugar; c.y = 0f;
+                if (Vector3.Dot(c, atras) < 1.5f) continue;
+                r.enabled = true; religadosDoFinal.Add(r);
+            }
+
+            // 2. a floresta de tras dos caixotes, girada para tras dele (o centro da roda e a origem: ver Mundo)
+            var copiar = new System.Collections.Generic.List<Transform>();
+            float perto = raio + 7f, longe = raio + 40f; // de perto ficam os caixotes de bombas: esses nao
+            foreach (Transform peca in cenario)
+            {
+                if (!peca.gameObject.activeInHierarchy) continue;
+                Renderer[] rs = peca.GetComponentsInChildren<Renderer>(false);
+                if (rs.Length == 0) continue;
+                Bounds b = rs[0].bounds;
+                foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+                if (b.size.y < 0.3f) continue; // chao e capim: atras dele ja tem, e chao em dobro pisca
+                Vector3 p = b.center; p.y = 0f;
+                float d = p.magnitude;
+                if (d < perto || d > longe || Vector3.Angle(p, -atras) > 55f) continue;
+                copiar.Add(peca);
+            }
+            fundoDoFinal = new GameObject("Fundo do final");
+            fundoDoFinal.transform.SetParent(cenario, false); // mesmo pai: a copia sai na mesma escala
+            Quaternion meiaVolta = Quaternion.Euler(0f, 180f, 0f);
+            foreach (Transform peca in copiar)
+            {
+                Transform c = Instantiate(peca.gameObject, fundoDoFinal.transform).transform;
+                c.SetPositionAndRotation(meiaVolta * peca.position, meiaVolta * peca.rotation);
+            }
+        }
+
+        void TiraFundoDoFinal()
+        {
+            foreach (Renderer r in religadosDoFinal) if (r != null) r.enabled = false;
+            religadosDoFinal.Clear();
+            if (fundoDoFinal != null) { fundoDoFinal.SetActive(false); Destroy(fundoDoFinal); fundoDoFinal = null; }
+        }
+
         /// <summary>
         /// Devolve o que o final da historia mudou: o fundo e a nevoa da camera e, com tudo = true, as telas e as pecas
         /// presas na camera que ele escondeu. A tela de vitoria chama sem "tudo" antes de a camera viajar ate a logo
@@ -662,6 +729,7 @@ namespace BananaRoulette
         /// </summary>
         public void DesfazFinal(bool tudo = true)
         {
+            TiraFundoDoFinal();
             if (finalAtivo)
             {
                 finalAtivo = false;
@@ -687,8 +755,10 @@ namespace BananaRoulette
         public IEnumerator FinalDaVitoria(MacacoVisual lancador, MonkeySlot eu, BananaCarrier bomba)
         {
             bool pulou = false;
+            partidaDoFinal = Partida;
             Func<bool> pula = () =>
             {
+                if (FinalCaducou) pulou = true; // a partida foi desmontada no meio da cena
                 var k = Keyboard.current;
                 if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame)) pulou = true;
                 return pulou;
@@ -750,9 +820,11 @@ namespace BananaRoulette
 
             // ---- 2. o aviador ----
             if (!pulou) yield return CenaDoAviador(pula);
+            if (FinalCaducou) yield break;
 
             // ---- 3. o jogador (termina com ele comendo banana em laco, e a camera fica nele) ----
             yield return CenaDoJogador(eu, pula);
+            if (FinalCaducou) yield break;
             EtapaDoFinal = "fim";
         }
 
@@ -861,6 +933,8 @@ namespace BananaRoulette
             m.Suor = 0f;
             m.Laco("olhaCima");
             yield return null; // um quadro, para a pose valer antes de medir onde esta a cabeca
+            if (FinalCaducou) yield break;
+            MontaFundoDoFinal(eu);
 
             CeuLimpo();
             Vector3 cab = eu.Cabeca, frente = eu.transform.forward;
@@ -968,6 +1042,7 @@ namespace BananaRoulette
         void IniciaPartida(AppEntry.Screen qual)
         {
             jaCarimbou = true;
+            Partida++;
             modo = modoAnt = Modo.Fim; fimEm = -1f; arcoAtivo = false;
             if (pagina != null) pagina.Fechar();
             if (paginaFrente != null) paginaFrente.Fechar();
@@ -1007,6 +1082,7 @@ namespace BananaRoulette
         void EncerraPartida()
         {
             DesfazFinal(); // se a partida acabou na tela de vitoria, devolve o fundo, a nevoa e as telas escondidas
+            TelaDeFim.Fechar(); // a tela de fim nunca fica por cima da partida seguinte
             foreach (GameObject go in gameObject.scene.GetRootGameObjects())
                 if (!antesDaPartida.Contains(go)) Destroy(go);
             foreach (Transform filho in cam.transform)

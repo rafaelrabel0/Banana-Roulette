@@ -39,7 +39,7 @@ namespace BananaRoulette
         BananaCarrier pavio;
         Text contagem;
         Image clarao;
-        float queimado;
+        float queimado, criadaEm;
         bool correndo, assistindo, saindo, suspensa, vitoria;
 
         /// <summary>Monta (ou troca) a tela de fim.</summary>
@@ -74,7 +74,17 @@ namespace BananaRoulette
             }
             atual = go.AddComponent<TelaDeFim>();
             atual.vitoria = vitoria;
+            atual.criadaEm = Time.unscaledTime;
             atual.Monta(titulo, cor, pavioCorrendo, podeAssistir);
+        }
+
+        /// <summary>Tira a tela de fim, se houver (a partida foi desmontada: ela nao pode ficar por cima da proxima).</summary>
+        public static void Fechar()
+        {
+            if (atual == null) return;
+            atual.gameObject.SetActive(false); // some ja; o Destroy so vale no fim do quadro
+            Destroy(atual.gameObject);
+            atual = null;
         }
 
         /// <summary>O menu da partida abriu ou fechou: a tela de fim sai da frente e o pavio espera.</summary>
@@ -194,6 +204,7 @@ namespace BananaRoulette
         {
             if (saindo || suspensa) return;
             var tec = Keyboard.current;
+            if (Time.unscaledTime - criadaEm < 0.4f) tec = null; // o Enter que pulou a cena nao vale tambem como "nova partida"
             if (tec != null && (tec.enterKey.wasPressedThisFrame || tec.numpadEnterKey.wasPressedThisFrame)) { NovaPartida(); return; }
             if (vitoria && tec != null && tec.escapeKey.wasPressedThisFrame) { Menu(); return; }
 

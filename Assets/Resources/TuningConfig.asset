@@ -17,7 +17,6 @@ MonoBehaviour:
   baseSequenceLength: 3
   arrowsPerElimination: 1
   maxSequenceLength: 8
-  hideHudAtAliveCount: 2
   baseFuseSeconds: 22
   fuseReductionPerElimination: 2.5
   minimumFuseSeconds: 8

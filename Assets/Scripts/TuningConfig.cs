@@ -27,8 +27,6 @@ namespace BananaRoulette
         [Tooltip("Teto de setas, para a sequencia nao virar absurdo.")]
         public int maxSequenceLength = 8;
 
-        [Tooltip("Com este numero de vivos ou menos, o HUD some e vira memoria.")]
-        public int hideHudAtAliveCount = 2;
 
         [Header("Pavio (segredo do jogador)")]
         [Tooltip("Duracao media do pavio na primeira rodada, em segundos.")]
