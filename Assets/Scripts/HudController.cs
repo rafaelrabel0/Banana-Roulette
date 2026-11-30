@@ -199,6 +199,7 @@ namespace BananaRoulette
         {
             _endSuspended = suspend;
             if (_endPanel != null) _endPanel.SetActive(_endShown && !suspend);
+            TelaDeFim.Suspender(suspend);
         }
 
         public void SetKeysVisible(bool visible)

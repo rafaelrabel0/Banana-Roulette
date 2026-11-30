@@ -363,7 +363,7 @@ namespace BananaRoulette
                 return;
             }
 
-            if (Current == State.GameOver && keyboard.enterKey.wasPressedThisFrame)
+            if (Current == State.GameOver && !TelaDeFim.Ativa && keyboard.enterKey.wasPressedThisFrame)
             {
                 AppEntry.GoTo(AppEntry.Screen.Game);
             }
@@ -684,6 +684,10 @@ namespace BananaRoulette
                 _hud.SetStatus(QuemE(victim) + T(" PERDEU UMA VIDA", " LOST A LIFE"), Palette.DynamiteRed);
             _hud.SetAliveCount(AliveCount, _config.monkeyCount);
 
+            // O jogador saiu da roda mas a partida continua: game over no alto da tela, com a opcao de assistir.
+            if (fora && victim.IsHuman && AliveCount > 1 && TemMenuDaPartida)
+                TelaDeFim.Mostrar(_hud.transform, "GAME OVER", Palette.DynamiteRed, true, true);
+
             yield return new WaitForSeconds(_config.explosionPauseSeconds);
 
             Current = State.CheckWin;
@@ -744,7 +748,14 @@ namespace BananaRoulette
                 : "FIM DA PARTIDA sem sobrevivente.");
 
             yield return new WaitForSeconds(0.8f);
-            _hud.ShowEnd(survivor != null && survivor.IsHuman);
+            // Tela de fim nova (3D): titulo no alto, dinamite com pavio e botoes. Sem o menu da partida, a antiga.
+            if (TemMenuDaPartida)
+            {
+                bool venceu = survivor != null && survivor.IsHuman;
+                string titulo = venceu ? Loc.Get("game.yousurvived") : survivor != null ? Loc.Format("game.monkeywon", survivor.Index + 1) : "GAME OVER";
+                TelaDeFim.Mostrar(_hud.transform, titulo, venceu ? Palette.BananaYellow : Palette.DynamiteRed, !venceu, false);
+            }
+            else _hud.ShowEnd(survivor != null && survivor.IsHuman);
         }
 
         // ------------------------------------------------------------------

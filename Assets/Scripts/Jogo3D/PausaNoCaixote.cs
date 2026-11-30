@@ -115,6 +115,14 @@ namespace BananaRoulette
 
         // Sair da partida sem corte: a camera anda ate a frente do caixote principal (a logo do jogo) e so
         // entao a cena do menu e carregada, ja na tela "aperte qualquer tecla", com a camera no mesmo lugar.
+        /// <summary>Sai da partida com a camera andando ate a logo (o mesmo caminho do "sair da partida"). Usado pela tela de fim.</summary>
+        public static void SairParaALogo()
+        {
+            var p = FindFirstObjectByType<PausaNoCaixote>();
+            if (p == null) { AppEntry.GoTo(AppEntry.Screen.Menu); return; }
+            if (!p.saindo) p.StartCoroutine(p.SaiAteALogo());
+        }
+
         System.Collections.IEnumerator SaiAteALogo()
         {
             saindo = true;
