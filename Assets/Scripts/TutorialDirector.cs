@@ -256,6 +256,7 @@ namespace BananaRoulette
             _fuse.StartFuse(48f);
             if (_hud.TopFuse != null) _hud.TopFuse.ResetFuse();
             _lendo = true;
+            CaixaEmbaixo(true); // a fila do poder aparece no alto: a fala desce para nao tampar
             yield return SayText(T("Vai aparecer uma segunda fila de teclas, em cima da sua. Faça PRIMEIRO a fila do poder. Se você começar pela da bomba, errar ou demorar, a bombinha dele estoura: não tira vida, mas o poder se perde.",
                                    "A second row of keys will show up above yours. Do the power-up row FIRST. If you start with the bomb row, miss or take too long, its little bomb blows up: no life lost, but the power-up is gone."));
             yield return PegaPoder(PowerUp.VidaExtra);
@@ -291,6 +292,7 @@ namespace BananaRoulette
                                    "His hands are stuck: two seconds unable to press anything. The other monkeys grab power-ups too, and they attack you as well."));
 
             // ---- 8. emojis e gracinha ----
+            CaixaEmbaixo(false);
             SpeakText(T("Por último: as carinhas no canto de cima, à direita, são os seus emojis. Aperte uma tecla de 1 a 6 para mandar um.",
                         "Last thing: the faces at the top right are your emojis. Press a key from 1 to 6 to send one."));
             _prompt.text = T("1 a 6 para mandar um emoji", "1 to 6 to send an emoji");
@@ -313,6 +315,20 @@ namespace BananaRoulette
             _hud.SetStatus("", Color.white);
             _prompt.text = "";
             _endButtons.SetActive(true);
+        }
+
+        // Nos passos dos poderes a caixa de fala vai para a parte de baixo da tela, mais estreita (entre os rostos e os
+        // poderes guardados), porque a fila de teclas do poder aparece no alto, bem onde ela ficava.
+        private void CaixaEmbaixo(bool embaixo)
+        {
+            var caixa = _speechBox.rectTransform;
+            Vector2 tamanho = embaixo ? new Vector2(880f, 200f) : new Vector2(1080f, 216f);
+            caixa.anchorMin = caixa.anchorMax = caixa.pivot = new Vector2(0.5f, embaixo ? 0f : 1f);
+            caixa.anchoredPosition = new Vector2(0f, embaixo ? 22f : -196f);
+            caixa.sizeDelta = tamanho;
+            _speech.rectTransform.sizeDelta = new Vector2(tamanho.x - 60f, tamanho.y - 60f);
+            _prompt.rectTransform.sizeDelta = new Vector2(tamanho.x - 60f, 32f);
+            _speech.fontSize = embaixo ? 27 : 31;
         }
 
         private IEnumerator PulaDepois(MonkeySlot quem, float espera)
