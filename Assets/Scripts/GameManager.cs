@@ -748,6 +748,15 @@ namespace BananaRoulette
                 : "FIM DA PARTIDA sem sobrevivente.");
 
             yield return new WaitForSeconds(0.8f);
+            // O jogador venceu: antes da tela de fim, o final da historia (a ultima bomba vai parar no colo do aviador).
+            if (survivor != null && survivor.IsHuman && TemMenuDaPartida && MenuAbertura.Atual != null)
+            {
+                _hud.SetVisible(false);
+                if (_hud.TopFuse != null) _hud.TopFuse.Mostrar3D(false);
+                yield return MenuAbertura.Atual.FinalDaVitoria(Lancador, survivor, _banana);
+                _hud.SetVisible(true);
+                _hud.ClearTurnVisuals();
+            }
             // Tela de fim nova (3D): titulo no alto, dinamite com pavio e botoes. Sem o menu da partida, a antiga.
             if (TemMenuDaPartida)
             {
