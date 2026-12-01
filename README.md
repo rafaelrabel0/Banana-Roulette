@@ -20,6 +20,27 @@ Jogo da **Ape Games** para a matéria Desenvolvimento de Jogos Digitais 2 (6º p
 | Primeira abertura | Demora de 5 a 15 minutos. É normal |
 | Computador | Windows 10/11, 16 GB de memória recomendados |
 | Teclas para a apresentação | **F3** no menu (mostra a história de novo) · **F4** na partida (vence na hora e mostra o final) |
+| Só quer jogar, sem a Unity? | Baixe o executável do Windows em [Releases](https://github.com/rafaelrabel0/Banana-Roulette/releases/latest) (próximo item) |
+
+---
+
+## 0. Jogar sem a Unity (executável do Windows)
+
+Para apresentar, é o jeito mais seguro: não precisa instalar nada.
+
+1. No navegador, abra <https://github.com/rafaelrabel0/Banana-Roulette/releases/latest>.
+2. Em **Assets**, clique em **Banana-Roulette-Windows.zip** para baixar.
+3. No Explorador de Arquivos, clique com o botão direito no arquivo baixado → **Extrair tudo...** → **Extrair**.
+4. Abra a pasta extraída e dê dois cliques em **`Banana Roulette.exe`**.
+   - Se aparecer **"O Windows protegeu o computador"**: clique em **Mais informações** → **Executar assim mesmo**.
+     O aviso aparece porque o jogo não tem assinatura digital.
+
+**Deu certo:** aparece o logo da Unity e começa a história, em tela cheia.
+
+- **Alt + Enter** alterna entre janela e tela cheia. **Alt + F4** fecha o jogo (o menu não tem botão de sair).
+- Não tire o `.exe` de dentro da pasta: ele precisa da pasta `Banana Roulette_Data` ao lado.
+
+Quem for mexer no projeto, ou quiser mostrar a Unity, segue os itens 1 a 3.
 
 ---
 
