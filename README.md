@@ -69,6 +69,10 @@ git lfs install
 git clone https://github.com/rafaelrabel0/Banana-Roulette.git C:\Unity\Banana-Roulette
 ```
 
+> Com o Git **2.45.1**, o clone mostra `fatal: active post-checkout hook found during git clone` e
+> `Clone succeeded, but checkout failed`. É um defeito dessa versão do Git com o Git LFS: os arquivos chegam
+> mesmo assim. Para garantir, entre na pasta e rode `git lfs pull`. Atualizar o Git (2.45.2 ou mais nova) acaba com o aviso.
+
 ### Como saber se baixou certo
 
 Abra a pasta `C:\Unity\Banana-Roulette\Assets\Resources\Abertura\` no Explorador de Arquivos e veja o
@@ -199,6 +203,7 @@ Se demorar, a bombinha estoura e o item se perde. **Espaço** usa o primeiro ite
 | **Sem som** | Botão **Mute Audio** ligado na aba **Game** | Clique no alto-falante da aba **Game** para desligar |
 | **Lento** ou travando | Memória do computador | Feche navegador e outros programas. Use **16:9 Aspect** em vez de uma resolução maior |
 | A **história não aparece** de novo | O jogo lembra que você já jogou | No menu, aperte **F3** |
+| `active post-checkout hook found during git clone` ao clonar pelo terminal | Defeito do Git 2.45.1 com o Git LFS | Os arquivos chegam mesmo assim. Rode `git lfs pull` dentro da pasta para garantir, ou use o GitHub Desktop |
 | "Internal build system error" no Console | Faltou memória para compilar | Feche outros programas, feche e abra a Unity |
 
 ---
