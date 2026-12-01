@@ -37,6 +37,9 @@ Para apresentar, é o jeito mais seguro: não precisa instalar nada.
 
 **Deu certo:** aparece o logo da Unity e começa a história, em tela cheia.
 
+**Deu errado:** se a tela azul do aviso foi fechada (em vez de clicar em **Mais informações**), o jogo não abre.
+É só dar dois cliques no `.exe` de novo e seguir o passo 4.
+
 - **Alt + Enter** alterna entre janela e tela cheia. **Alt + F4** fecha o jogo (o menu não tem botão de sair).
 - Não tire o `.exe` de dentro da pasta: ele precisa da pasta `Banana Roulette_Data` ao lado.
 
