@@ -1,246 +1,227 @@
-# Banana Roulette — protótipo jogável
+# Banana Roulette
 
-Protótipo (greybox) do **Banana Roulette**, da [Ape Games](https://github.com/rafaelrabel0).
-Trabalho da matéria Desenvolvimento de Jogos Digitais 2.
+Jogo da **Ape Games** para a matéria Desenvolvimento de Jogos Digitais 2 (6º período).
 
-> Macacos em roda passam uma banana de dinamite de mão em mão. Para passar, é preciso
-> digitar uma sequência de setas. Quem estiver segurando quando o pavio acabar, explode.
-> Último macaco na roda vence.
+> Cinco macacos sentados em roda passam uma banana de dinamite de mão em mão. Para passar a bomba,
+> é preciso digitar uma sequência de setas antes que o pavio acabe. Quem estiver com ela quando
+> explodir perde uma vida. O último macaco na roda vence.
 
-## Como abrir
+**Equipe:** Yan · Rafael · Vinicius · Oneir · Carleon
 
-1. **Unity 6000.3.24f1** (Unity 6.3 LTS). Instale essa versão pelo Unity Hub — outra
-   versão pode pedir upgrade do projeto.
-2. Clone este repositório:
-   ```
-   git clone https://github.com/rafaelrabel0/Banana-Roulette.git
-   ```
-3. No Unity Hub: **Add → Add project from disk** e aponte para a pasta clonada.
-4. Abra a cena **`Assets/Scenes/Prototipo.unity`**.
-5. Play.
+---
 
-> A primeira abertura demora: o Unity precisa reimportar tudo e gerar a pasta `Library/`,
-> que não vai no repositório de propósito.
+## Resumo rápido
 
-## Como jogar
+| O quê | Valor |
+|---|---|
+| Versão da Unity | **6000.3.24f1** (Unity 6.3). Use exatamente esta |
+| Cena que abre o jogo | **`Assets/Scenes/Abertura.unity`** |
+| Como baixar | **GitHub Desktop** (ou `git` com Git LFS). **Não use "Download ZIP"** |
+| Primeira abertura | Demora de 5 a 15 minutos. É normal |
+| Computador | Windows 10/11, 16 GB de memória recomendados |
+| Teclas para a apresentação | **F3** no menu (mostra a história de novo) · **F4** na partida (vence na hora e mostra o final) |
 
-| Tecla | O que faz |
-|-------|-----------|
-| `←` `↑` `→` `↓` | Digita a sequência que aparece na tela |
-| `←` `→` | Depois da sequência, escolhe para quem jogar a banana |
-| `ESC` | Volta ao menu |
-| `ENTER` | Reinicia, no fim da partida |
+---
 
-São 5 macacos: você (o amarelo, marcado com um anel no chão) e 4 bots.
+## 1. O que instalar (uma vez só)
 
-**Digite o mais rápido que conseguir.** Errar não custa só o tempo perdido: queima um
-pedaço do pavio de uma vez. O pavio tem duração secreta — você nunca sabe quanto falta,
-só vê o quanto já queimou, na banana e na barra do topo da tela.
+### 1.1 Unity Hub
 
-A cada macaco eliminado a sequência ganha uma seta. Na rodada final, com 2 macacos, as
-teclas somem da tela e vira memória.
+1. No navegador, abra <https://unity.com/download>.
+2. Clique em **Download for Windows**, rode o instalador e siga até o fim.
+3. Abra o **Unity Hub** e entre com uma conta Unity (pode ser criada na hora, é gratuita).
 
-**Comece pelo Tutorial** se for a primeira vez: ele explica a mecânica em uma partida
-guiada, incluindo o preço do erro.
+### 1.2 Unity 6000.3.24f1
 
-## Ajustar o jogo
+1. No Unity Hub, clique em **Installs** (barra da esquerda) e depois em **Install Editor** (botão azul, no alto à direita).
+2. Procure **6000.3.24f1** na aba **Official releases**.
+   - Se não aparecer, clique na aba **Archive** e no link **download archive**. Abre a página
+     <https://unity.com/releases/editor/archive>. Ache **6000.3.24f1** e clique no botão **Unity Hub** ao lado.
+     O Hub abre sozinho com essa versão selecionada.
+3. Na tela de módulos (**Add modules**), não precisa marcar nada a mais. Clique em **Install**.
+4. Espere terminar. Dá certo quando a versão aparece na lista de **Installs**.
 
-Todos os números vivem em **`Assets/Settings/TuningConfig.asset`**: quantidade de macacos,
-duração do pavio, velocidade e erro dos bots, penalidade por errar.
+> Outra versão da Unity (2022, 2023, Unity 6.0) **não serve**: o projeto pede para "atualizar" e pode quebrar.
 
-Por ser um ScriptableObject, **as mudanças feitas durante o Play mode continuam valendo
-depois de sair dele**. É a forma de calibrar o jogo sem recompilar.
+### 1.3 GitHub Desktop
 
-Para deixar as partidas mais curtas na apresentação, baixe `monkeyCount` para 4.
+O projeto guarda os modelos 3D e as imagens com **Git LFS**. O GitHub Desktop baixa esses arquivos sozinho.
 
-## Como o projeto é montado
+1. Abra <https://desktop.github.com> e clique em **Download for Windows**.
+2. Instale e entre com a sua conta do GitHub (não precisa ser colaborador: o repositório é público).
 
-A cena tem **um único objeto** (`Bootstrap`). Chão, câmera, luzes, macacos, banana, HUD e
-menus são criados por código no `Start`. Não há prefab nem asset importado: todo o visual
-usa primitivas do Unity e sprites gerados em `Texture2D`.
+---
 
-Isso é de propósito — evita conflito de merge na cena e permite levar o protótipo inteiro
-copiando `Assets/Scripts/`.
+## 2. Baixar o projeto
 
+### Com o GitHub Desktop (recomendado)
+
+1. No GitHub Desktop: menu **File** → **Clone repository...**
+2. Clique na aba **URL** e cole: `https://github.com/rafaelrabel0/Banana-Roulette`
+3. Em **Local path**, escolha uma pasta **fora do OneDrive**, por exemplo `C:\Unity\Banana-Roulette`.
+4. Clique em **Clone** e espere (menos de 100 MB).
+5. Se aparecer a pergunta **"This repository uses Git LFS..."**, clique em **Initialize Git LFS**.
+
+### Pelo terminal (para quem já usa git)
+
+```powershell
+git lfs install
+git clone https://github.com/rafaelrabel0/Banana-Roulette.git C:\Unity\Banana-Roulette
 ```
-GameManager (máquina de estados, em corrotinas)
-  Setup -> RoundStart -> Holding -> Passing -> Explosion -> CheckWin -> GameOver
-```
 
-Nenhum script conhece rede. `PlayerInputHandler` e `BotBrain` herdam de `TurnSolver`:
-quando o multiplayer entrar, ele vira uma terceira implementação e o `GameManager` não
-muda uma linha.
+### Como saber se baixou certo
 
-## Isto é greybox de propósito
+Abra a pasta `C:\Unity\Banana-Roulette\Assets\Resources\Abertura\` no Explorador de Arquivos e veja o
+tamanho de **`abertura.glb`**:
 
-O pitch do jogo promete 3D low-poly multijogador. O que roda aqui são cápsulas coloridas,
-sem rede e sem áudio. O protótipo existe para responder **uma** pergunta:
+- **Certo:** uns **12 MB** (mais de 12.000 KB).
+- **Errado:** menos de 1 KB. Os modelos vieram vazios (faltou o Git LFS). Resolva pelo item
+  **"Macacos invisíveis"** em [Problemas comuns](#5-problemas-comuns).
 
-> Digitar sequências de setas sob pressão de um pavio secreto é tenso e engraçado?
+> **Por que não "Download ZIP"?** O ZIP do GitHub não traz os arquivos do Git LFS: os modelos chegam
+> vazios e o jogo abre sem macacos, sem cenário e cheio de erros.
 
-Arte, rede e som entram depois da resposta.
+---
 
-## Equipe
+## 3. Abrir no Unity e jogar
 
-Ape Games — Yan · Rafael · Vinicius · Oneir · Carleon
+1. No **Unity Hub**, clique em **Projects** (barra da esquerda).
+2. Clique na seta ao lado de **Add** (alto à direita) → **Add project from disk**.
+3. Escolha a pasta **`Banana-Roulette`** (a que tem dentro `Assets`, `Packages` e `ProjectSettings`) e clique em **Add Project**.
+4. Na lista, confira que a coluna **Editor Version** mostra **6000.3.24f1**. Clique no nome do projeto para abrir.
+5. **Espere.** Na primeira vez a Unity baixa os pacotes (URP, Input System, glTFast) e importa tudo.
+   Leva de 5 a 15 minutos. Não feche.
+   - Pode aparecer uma janela sobre o **Unity AI / Assistant**: pode fechar, o jogo não usa.
+6. Com a Unity aberta, na janela **Project** (embaixo), entre em **Assets** → **Scenes** e dê **dois cliques em `Abertura`**.
+   - Não abra `Prototipo` nem `SampleScene`: são cenas antigas.
+7. Ajuste a tela de jogo (aba **Game**, no meio):
+   - No menu de resolução (onde está escrito **Free Aspect**), escolha **Full HD (1920x1080)** ou **16:9 Aspect**.
+   - No menu ao lado do botão de som, escolha **Play Maximized** para o jogo ocupar a janela toda.
+   - Confira que o botão **Mute Audio** (alto-falante) está desligado.
+8. Clique no **▶ Play** (centro do topo da janela).
 
-## Cena de abertura 3D (ramo `abertura-3d`)
+**Deu certo:** começa a história (um macaco num caixote, um avião, a bomba), depois a tela
+"aperte qualquer tecla" e o menu pintado na frente do caixote.
 
-A abertura do jogo (menu no caixote, o macaco, o aviador, a roda) foi desenhada fora da
-Unity, numa prévia em three.js, e chega aqui **assada**: um único arquivo com todas as
-peças e 41 s de movimento.
+**Deu errado:** tela rosa, macacos invisíveis ou mensagens vermelhas no **Console** → veja
+[Problemas comuns](#5-problemas-comuns).
 
-| Arquivo | O que é |
-|---------|---------|
-| `Assets/Resources/Abertura/abertura.glb` | A cena inteira, com a animação. 12 MB, vai por Git LFS |
-| `Assets/Abertura/abertura.json` | O que o `.glb` não carrega: campo de visão por quadro, quando é céu, quando entra o letreiro |
-| `Assets/Abertura/Modelos/*.glb` | Macaco, aviador, caixote, maço de dinamite e carimbo, soltos e parados |
-| `Assets/Scripts/Abertura/AberturaPlayer.cs` | Toca a cena e move a câmera |
-| `Assets/Editor/MontaAbertura.cs` | Menu que monta a cena sozinho |
+Para parar o jogo, clique de novo no **▶**.
 
-### Como ver e jogar
+---
 
-1. Abra o projeto. Na primeira vez a Unity baixa o pacote **glTFast** (`com.unity.cloud.gltfast`),
-   que é quem sabe ler `.glb`.
-2. Na janela **Project**, abra `Assets/Scenes/Abertura.unity` (duplo clique) e aperte **Play**.
-3. Clique na tela: o carimbo bate na tampa, a câmera desce e o menu aparece no caixote da esquerda.
-4. **JOGAR** toca a abertura (41 s; **Enter** pula) e, no fim, abre a partida.
-   **TUTORIAL** abre o tutorial. **Esc** na partida volta ao menu.
+## 4. Como se joga
 
-Se a cena não existir ou quebrar: menu de cima **Banana Roulette → Montar cena de abertura**.
-Se a cena aparecer de costas, selecione o objeto `Abertura` e desmarque
-**Girar Camera 180** no componente `Abertura Player`.
+### Menu (na frente do caixote)
 
-### Uma cena só
+| Opção | O que faz |
+|---|---|
+| **JOGAR** | Partida contra 4 macacos do computador |
+| **TUTORIAL** | Partida guiada, em 8 passos |
+| **PERSONAGEM** | Cor do pelo, chapéu, óculos, brinco e cor da bomba |
+| **OPÇÕES** | Som, música, tela, idioma (português/inglês), jogar com setas ou W A S D |
+| **CRÉDITOS** | Equipe |
 
-Desde 27/11/2026 o jogo inteiro roda em `Assets/Scenes/Abertura.unity`: menu, abertura, partida e tutorial.
-Não há troca de cena. `Mundo.cs` põe a floresta na medida da partida; no fim da abertura o menu cria um
-`GameBootstrap` que aproveita o mundo e a câmera que já existem, e a câmera gira até as costas do jogador.
-`AppEntry.GoTo` passa por `MenuAbertura` (`AppEntry.Roteador`), que desmonta e monta a partida no lugar.
-A cena `Prototipo` ficou só para abrir a partida sozinha durante o desenvolvimento.
+No menu: **setas** (ou W/S) andam, **Enter** ou **Espaço** escolhe, o **mouse** também clica. **Esc** volta.
 
-### As duas cenas (como era)
+### A partida
 
-| Cena | O que tem | Quem monta |
-|------|-----------|------------|
-| `Assets/Scenes/Abertura.unity` | Menu em 3D nos caixotes e a cena de abertura | `MenuAbertura` + `AberturaPlayer` |
-| `Assets/Scenes/Prototipo.unity` | A partida e o tutorial | `GameBootstrap`, por código |
+1. A bomba começa na sua mão (o seu macaco é o que tem o anel amarelo no chão).
+2. Aparece uma **sequência de setas** no meio da tela. Digite na ordem.
+3. Terminou a sequência: escolha com **←** ou **→** para quem jogar a bomba.
+4. **Errar queima um pedaço do pavio.** O tempo do pavio é secreto: você só vê o quanto já queimou, na bomba e no pavio do topo da tela.
+5. Explodiu na sua mão: perde uma **vida** (as bananas no canto de baixo, à esquerda). Cada macaco tem 2.
+6. A cada macaco eliminado, a sequência ganha uma seta (começa com 3, vai até 8).
+7. Último na roda vence.
 
-`AppEntry.GoTo(...)` troca de uma para a outra. As duas estão em **File → Build Profiles**,
-com a Abertura em primeiro. A regra do jogo não mudou: é a mesma do protótipo.
+### Poderes
 
-### Menu 3D, som e visual retrô
+De vez em quando, quem está com a bomba recebe um **item amarrado numa bombinha**, com uma sequência própria
+de 3 setas ao lado. Digitou essa sequência, pegou o item (cabem até 3 na bolsa, no canto de baixo, à direita).
+Se demorar, a bombinha estoura e o item se perde. **Espaço** usa o primeiro item da bolsa.
 
-| Arquivo | O que faz |
-|---------|-----------|
-| `Assets/Scripts/Abertura/MenuAbertura.cs` | O menu: carimbo, câmera, clique nas opções pintadas, créditos no chão |
-| `Assets/Resources/Abertura/menu.json` | Posições de câmera e áreas de clique, exportadas da prévia |
-| `Assets/Resources/Abertura/*.png` | Tampa lisa e carimbada, páginas das opções, créditos |
-| `Assets/Scripts/Abertura/PaginaOpcoes.cs` | Páginas de opções escritas na tampa do caixote de trás, ligadas ao `GameSettings` |
-| `Assets/Scripts/Abertura/LetraEstencil.cs` | Escreve texto em 3D com a letra de estêncil dos caixotes (`letra-estencil.png` + `.json` em `Assets/Resources/Abertura`) |
-| `Assets/Scripts/Abertura/SomRetro.cs` | Som de rascunho fabricado por código (sem arquivo de áudio) |
-| `Assets/Scripts/Visual/VisualRetro.cs` | Pixel aparente (320 linhas) e troca dos materiais; entra sozinho em toda cena |
-| `Assets/Resources/Shaders/BananaRetro.shader` | Tremor dos vértices e faces chapadas, com a luz e a sombra da Unity |
+| Poder | Efeito |
+|---|---|
+| Vida extra | Ganha uma vida |
+| Pavio molhado | O pavio para por 3 segundos |
+| Meia sequência | Use com a bomba na mão: corta a sua sequência pela metade |
+| Passe relâmpago | Use com a bomba na mão: passa na hora |
+| Comandos invertidos | Ataque: troca as teclas de quem está com a bomba |
+| Sequência dobrada | Ataque: dobra a sequência de quem está com a bomba |
+| Pavio curto | Ataque: queima um pedaço do pavio |
+| Névoa | Ataque: esconde a sequência de quem está com a bomba |
+| Cola | Ataque: trava quem está com a bomba por 2 segundos |
 
-Teclas de teste: **F1** liga/desliga o pixel, **F2** liga/desliga o tremor.
+### Teclas
 
-Nas páginas de opções: clique à esquerda da linha diminui, à direita aumenta; setas também
-valem. O que cada página muda: **Som** e **Música** (volume), **Tela** (tela cheia, qualidade,
-pixel, tremor), **Idioma** (português/inglês), **Jogabilidade** (jogar com setas ou com
-W A S D). **Controles** só mostra as teclas. Tudo fica guardado entre uma sessão e outra.
+| Tecla | Onde | O que faz |
+|---|---|---|
+| **← ↑ → ↓** | Partida | Digita a sequência (ou **W A S D**, se escolher nas opções) |
+| **← →** | Partida | Depois da sequência, escolhe para quem passar a bomba |
+| **Espaço** | Partida | Usa o primeiro poder da bolsa |
+| **1** a **6** | Partida | Manda um emoji (aparece na cabeça do seu macaco) |
+| **E** | Partida | Gracinha |
+| **Esc** | Partida | Menu da partida (a partida não para) |
+| **Enter** | Fim da partida | Nova partida |
+| **Enter** ou **Esc** | História e cena final | Pula a cena |
 
-O **idioma** troca tudo de uma vez: a tinta dos caixotes, da tampa e dos créditos (imagens
-`*-en.png` em `Assets/Resources/Abertura`), as dicas no pé da tela, as páginas e a partida.
-As marcas dos caixotes do cenário (EXPLOSIVOS, DINAMITE) ficam em português: são parte do desenho.
+### Fim da partida
 
-### Partida em 3D
+- **Você ganhou:** cena final (a última bomba cai no colo do aviador) e o seu macaco comendo banana, com
+  **NOVA PARTIDA** e **MENU**.
+- **Você perdeu:** **GAME OVER** com uma dinamite queimando. **NOVA PARTIDA**, **ASSISTIR** (ver o resto da
+  partida) ou **MENU**. Se ninguém apertar nada, começa outra partida quando o pavio acaba.
 
-Desde 26/11/2026 a partida usa os modelos da abertura. A regra é a mesma do protótipo.
+### Roteiro sugerido para a apresentação
 
-| Arquivo | O que faz |
-|---------|-----------|
-| `Assets/Resources/Jogo/macaco-jogo.glb` + `.json` | O macaco sentado, com um clipe de 9 s que traz todas as animações em fila; o `.json` diz onde cada uma começa |
-| `Assets/Resources/Jogo/maco-jogo.glb` | O maço de dinamite (a bomba) |
-| `Assets/Scripts/Jogo3D/MacacoVisual.cs` | Toca as animações: parado, olhando, segura1/2/3, erro, jogaE, jogaD, recebe, explode, vence. Troca a cor do pelo |
-| `Assets/Scripts/Jogo3D/PavioTopo3D.cs` | O pavio do topo da tela em 3D, preso à câmera |
-| `GameBootstrap.BuildWorld` | Monta em volta da roda o mesmo cenário da abertura |
+1. Aperte **▶ Play** e deixe a **história** passar (uns 40 segundos).
+2. Abra o **TUTORIAL**: mostra a regra, as vidas, os poderes e os emojis.
+3. Volte ao menu (**Esc** → **SAIR DA PARTIDA**) e mostre o **PERSONAGEM**.
+4. **JOGAR**: mostre uma rodada, pegue e use um poder.
+5. Aperte **F4** para vencer na hora e mostrar a **cena final**.
 
-Quem segura a bomba fica mais desesperado conforme o pavio queima (`MonkeySlot.Tensao`).
-Para voltar ao greybox de cápsulas: objeto `GameBootstrap` na cena `Prototipo`, desmarcar **Usar 3D**.
+**Teclas de teste** (só para a apresentação):
 
-As animações nascem na prévia (`poseJogo` em `cena-abertura.html`) e são exportadas por
-`__cena.exportaJogo()`. No Inspector do `macaco-jogo.glb`, **Animation** precisa estar em **Legacy**.
+- **F3**, no menu: alterna entre "primeira vez" e "já jogou". Em "primeira vez", o JOGAR mostra a história inteira e pergunta se quer o tutorial.
+- **F4**, na partida: você vence na hora.
 
-### Menu, primeira vez e personalização
+---
 
-- **Menu:** JOGAR grande, OPÇÕES menor, TUTORIAL e PERSONAGEM lado a lado, CRÉDITOS por último.
-  Quem nunca jogou vê o TUTORIAL logo abaixo do JOGAR. As quatro pinturas (duas arrumações × dois
-  idiomas) e as áreas de clique estão em `Assets/Resources/Abertura/menu-frente-*.png` e `menu-frente.json`.
-- **Primeira vez:** ao clicar em JOGAR sem nunca ter jogado, a tampa do caixote de trás pergunta se
-  quer o tutorial. A resposta fica guardada (`GameSettings.Played`).
-- **PERSONAGEM:** as escolhas ficam escritas na frente do caixote do menu e o macaco aparece ao lado,
-  mudando na hora. Dá para trocar a cor do pelo, o que vai na cabeça (palha, boné, cartola, fone),
-  os óculos, o brinco e a cor da bomba (amarela, verde, podre).
+## 5. Problemas comuns
 
-| Arquivo | O que faz |
-|---------|-----------|
-| `Assets/Scripts/Jogo3D/Aparencia.cs` | A lista do que existe: pelos, acessórios e cores de bomba. Veste o jogador e sorteia a roupa dos bots |
-| `MacacoVisual.Vestir` | Liga os acessórios escolhidos. Eles já vêm dentro do `macaco-jogo.glb`, em grupos `Ac_lugar_nome` |
+| O que aparece | Causa | O que fazer |
+|---|---|---|
+| **Macacos invisíveis**, cenário vazio, erros com `glTF` ou `.glb` no Console | Os modelos vieram vazios: faltou o Git LFS (ou baixou o ZIP) | Apague a pasta e baixe de novo pelo **GitHub Desktop**. Pelo terminal: `git lfs install` e depois `git lfs pull` dentro da pasta do projeto |
+| A Unity pede para **atualizar o projeto** ("Change Editor version?", "Upgrade") | Versão errada da Unity | Instale a **6000.3.24f1** (item 1.2) e, no Hub, escolha essa versão na coluna **Editor Version** |
+| Janela **"Enter Safe Mode?"** | Erro de código ao abrir, quase sempre por versão errada ou modelos faltando | Clique em **Ignore**, confira a versão e o Git LFS. Se continuar, menu **Assets** → **Reimport All** |
+| **Tela toda rosa** | Os pacotes ainda não terminaram de baixar | Espere a barra de progresso (canto de baixo, à direita) acabar. Se continuar, feche e abra o projeto de novo |
+| O jogo abre na **cena errada** (cápsulas coloridas, sem história) | Abriu `Prototipo` ou `SampleScene` | **Assets** → **Scenes** → dois cliques em **`Abertura`** |
+| **Sem som** | Botão **Mute Audio** ligado na aba **Game** | Clique no alto-falante da aba **Game** para desligar |
+| **Lento** ou travando | Memória do computador | Feche navegador e outros programas. Use **16:9 Aspect** em vez de uma resolução maior |
+| A **história não aparece** de novo | O jogo lembra que você já jogou | No menu, aperte **F3** |
+| "Internal build system error" no Console | Faltou memória para compilar | Feche outros programas, feche e abra a Unity |
 
-Para criar um acessório: modelar na função `acessorios` da prévia, rodar `__cena.exportaJogo()`
-e acrescentar o nome na lista de `Aparencia.cs`.
+---
 
-### Menu da partida, tutorial, som e música
+## 6. Como o projeto é organizado
 
-- **Menu da partida:** Esc ou o botão MENU leva a câmera ao caixote de dinamite ao lado da roda. A partida
-  não para. Se a bomba chegar na mão do jogador, aparece um alerta que devolve a câmera na hora.
-  Tem NOVA PARTIDA e SAIR DA PARTIDA. Sair não corta: a câmera anda até a logo e a cena do menu
-  entra na tela "aperte qualquer tecla" (`PausaNoCaixote.cs`, `MenuAbertura.EntrarNoTitulo`).
-- **Tutorial:** a bomba cai na mão do macaco, as falas ficam no topo e avançam com Espaço. O pavio
-  queima enquanto se lê e para em um terço até a hora de digitar (`TutorialDirector.cs`).
-- **Explosão:** clarão, bolas de fogo e marca de queimado no chão (`Explosao.cs`); o macaco não morre nem fica
-  tostado, sai voando para o lado, gritando (`MonkeySlot.VoaLonge`). O macaco da abertura fica lá atrás com as
-  bombas acesas e joga uma nova para a roda a cada rodada (`GameManager.Lancador`).
-- **Sons:** acerto, erro, arremesso, susto de quem recebe, risada de quem jogou, gritos de quem segura
-  (mais rápidos conforme o pavio acaba), estalo do pavio, explosão; e a floresta ao fundo
-  (`AmbienteSelva.cs`). Tudo fabricado por código em `SomRetro.cs`.
-- **Música:** `Assets/Scripts/Som/MusicaRetro.cs` é uma orquestrinha sintetizada (flauta, clarinete,
-  fagote, trompete, trombone, cordas, tímpano, caixa). Tem um tema e sete climas: Menu, Calmo, Dúvida,
-  Alegria, Vilão, Tensão e Jogo. Na abertura o clima troca conforme a cena; na partida o tema acelera
-  e ganha tímpano, caixa e cordas tremidas conforme `MusicaRetro.Perigo` sobe. **É rascunho:** não é
-  orquestra gravada. Para trocar por música de verdade, basta substituir essa classe.
+- **Uma cena só:** `Assets/Scenes/Abertura.unity`. A história, o menu, a partida e o tutorial rodam nela. A partida é
+  montada por código (`GameBootstrap`) por cima da floresta da abertura.
+- **Modelos 3D:** arquivos `.glb` em `Assets/Resources/Abertura/` (a cena da história) e `Assets/Resources/Jogo/`
+  (macaco, bomba, itens, aviador, banana). Foram feitos numa prévia em three.js, fora da Unity, e entram pelo pacote
+  **glTFast**.
+- **Visual retrô:** shader `Assets/Resources/Shaders/BananaRetro.shader` e `Assets/Scripts/Visual/VisualRetro.cs`
+  (pixel aparente, faces chapadas e contorno).
+- **Som:** fabricado por código (`Assets/Scripts/Abertura/SomRetro.cs`), sem arquivos de áudio.
+- **Números do jogo** (macacos, pavio, setas, bots): `Assets/Resources/TuningConfig.asset`. Mudanças feitas com o jogo
+  rodando **continuam valendo** depois de parar.
+- **Scripts:** `Assets/Scripts/` (regra da partida), `Assets/Scripts/Jogo3D/` (macacos, poderes, telas da partida),
+  `Assets/Scripts/Abertura/` (história, menu, opções).
+- **Pacotes:** Universal Render Pipeline 17.3, Input System 1.20, glTFast 6.21.
 
-### Duas vidas e power-ups
+O histórico técnico, passo a passo, está em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
-Cada macaco tem 2 vidas. O poder aparece só para quem está com a bomba, com uma sequência de 3 teclas cuja
-primeira é diferente da primeira da bomba: a primeira tecla apertada decide qual das duas está sendo feita.
-Guarda-se um por vez e **Espaço** usa. Há quatro de ajuda (vida extra, pavio molhado, meia sequência, passe
-relâmpago) e cinco de ataque em quem está com a bomba (comandos invertidos, sequência dobrada, pavio curto,
-névoa, cola). Lista e regras em `Assets/Scripts/Jogo3D/PowerUps.cs`; efeitos em `GameManager.UsarPowerUp`.
+### Gerar um executável (opcional)
 
-### Emojis e emotes
-
-Teclas **1 a 6** mandam um balão com uma carinha de macaco animada (riso, língua, bravo, choro, medo, sono) para
-quem está com a bomba. Tecla **E** faz o seu macaco fazer a gracinha escolhida em PERSONAGEM. Os bots também
-mandam emoji. Código em `Assets/Scripts/Jogo3D/Recados.cs`; as carinhas ficam em `Assets/Resources/Jogo/emojis.png`
-e são desenhadas na prévia por `__cena.exportaEmojis()`.
-
-### Polimento 1 (27/11/2026)
-
-- **Teste "primeira vez / já jogou":** tecla **F3** no menu principal, ou OPÇÕES > JOGABILIDADE > Teste. Primeira vez mostra
-  a pergunta do tutorial e a história inteira; já jogou vai direto: a câmera se afasta e o macaco do fundo joga a bomba.
-- **Vidas** são bananas no chão ao lado de cada macaco; quem perde uma pisa nela e sobra a casca.
-- **Poderes** aparecem de vez em quando (intervalo de 10 a 18 s). O desenho de cada um está em
-  `Assets/Resources/Jogo/poderes.png` (prévia: `__cena.exportaPoderes()`); o poder guardado aparece acima da cabeça.
-- **Animação:** trocas misturadas (`MacacoVisual.Mistura`), arremesso em quatro tempos, clipes novos `jogaCima` e `pisa`.
-- **Cosméticos:** boné moldado na cabeça, orelha dobrada com fone e cartola, óculos sem haste, brincos com volume.
-
-### O que ainda não veio
-
-- Modelos 3D dos power-ups; gracinhas com animação própria; música gravada.
-- Música gravada, fumaça na explosão.
-
-- O texto do **tutorial pintado** não vale: o botão TUTORIAL abre o tutorial do protótipo.
-- O **traço de desenho** (sombra em degraus) e **balões com transparência suave**.
-- Som e música de verdade: o que toca é rascunho sintetizado.
-- Otimização: são cerca de 5.400 objetos. Serve para ver, não para entregar.
+Para rodar sem a Unity aberta: menu **File** → **Build Profiles** → **Windows** → **Build**, e escolha uma pasta vazia
+fora do projeto. Abre com dois cliques em `Banana Roulette.exe`.
