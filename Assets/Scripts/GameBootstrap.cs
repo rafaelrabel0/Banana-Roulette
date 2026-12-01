@@ -523,32 +523,47 @@ namespace BananaRoulette
         private static Shader _litShader;
         private static Shader _unlitShader;
 
+        // O primeiro shader da lista que existir. No EXECUTAVEL os shaders da URP (Lit, Unlit) so existem se algum
+        // material da build usar; como todo material vira o shader retro, eles ficam de fora e Shader.Find devolve
+        // null. Antes, "new Material(null)" quebrava o GameBootstrap no primeiro macaco: a roda nao era montada e
+        // sobrava uma capsula rosa, sem HUD (defeito de 01/12/2026). O shader retro mora em Resources: sempre vai.
+        private static Shader AchaShader(params string[] nomes)
+        {
+            foreach (string nome in nomes)
+            {
+                Shader s = Shader.Find(nome);
+                if (s != null) return s;
+            }
+            return null;
+        }
+
+        private static void Tinge(Material material, Color color)
+        {
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            else material.color = color;
+        }
+
         private static void Paint(GameObject go, Color color)
         {
-            if (_litShader == null)
-            {
-                _litShader = Shader.Find("Universal Render Pipeline/Lit");
-                if (_litShader == null) _litShader = Shader.Find("Standard");
-            }
-
+            if (_litShader == null) _litShader = AchaShader("Universal Render Pipeline/Lit", "BananaRoulette/Retro", "Standard");
             var renderer = go.GetComponent<Renderer>();
+            if (_litShader == null || renderer == null) return; // sem shader nenhum: fica sem cor, mas a partida continua
+
             var material = new Material(_litShader);
-            material.color = color;
+            Tinge(material, color);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.12f);
             renderer.material = material;
         }
 
         private static void PaintUnlit(GameObject go, Color color)
         {
-            if (_unlitShader == null)
-            {
-                _unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
-                if (_unlitShader == null) _unlitShader = Shader.Find("Unlit/Color");
-            }
-
+            if (_unlitShader == null) _unlitShader = AchaShader("Universal Render Pipeline/Unlit", "BananaRoulette/Retro", "Unlit/Color");
             var renderer = go.GetComponent<Renderer>();
+            if (_unlitShader == null || renderer == null) return;
+
             var material = new Material(_unlitShader);
-            material.color = color;
+            Tinge(material, color);
+            if (material.HasProperty("_SemLuz")) material.SetFloat("_SemLuz", 1f); // o retro, sem luz, faz o papel do Unlit
             renderer.material = material;
         }
     }

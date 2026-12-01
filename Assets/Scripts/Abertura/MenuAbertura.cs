@@ -767,9 +767,11 @@ namespace BananaRoulette
             MusicaRetro.Perigo = 0f;
             PausaNoCaixote.Travada = true; // na vitoria o Esc nao abre o menu da partida
 
-            // tela limpa: some todo o HUD (menos a tela do efeito de pixel) e o que estiver preso na camera
+            // tela limpa: some todo o HUD e o que estiver preso na camera. O quadro do efeito de pixel (filho do
+            // VisualRetro, "Quadro (pixel)") fica: e nele que a imagem do jogo aparece. Antes ele sumia junto, e no
+            // executavel, onde o pixel vem ligado, a cena de vitoria inteira ficava preta (01/12/2026).
             foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-                if (c.enabled && !c.name.StartsWith("Tela")) { c.enabled = false; telasDoFinal.Add(c); }
+                if (c.enabled && !c.name.StartsWith("Tela") && c.GetComponentInParent<VisualRetro>() == null) { c.enabled = false; telasDoFinal.Add(c); }
             foreach (Transform filho in cam.transform)
                 if (filho.gameObject.activeSelf) { filho.gameObject.SetActive(false); presosDoFinal.Add(filho.gameObject); }
             if (!finalAtivo) { finalAtivo = true; fundoAntes = cam.backgroundColor; limpaAntes = cam.clearFlags; nevoaAntes = RenderSettings.fog; }
