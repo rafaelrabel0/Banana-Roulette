@@ -21,6 +21,10 @@ namespace BananaRoulette
     ///
     ///     ffmpeg -framerate 30 -i q%05d.jpg -i audio.wav -c:v libx264 -pix_fmt yuv420p -crf 18 -c:a aac gameplay.mp4
     ///
+    /// Com -gravar-vitrine (no lugar de -gravar-gameplay) o roteiro e outro, feito para o comercial: abre a tela de
+    /// PERSONAGEM e troca pelo, chapeu, oculos, brinco e cor da bomba; depois entra na partida e da ao jogador um poder
+    /// de cada vez (ataques quando um bot esta com a bomba, ajudas quando a bomba esta com ele), usando cada um.
+    ///
     /// Sem o argumento, nao faz nada.
     /// </summary>
     public class GravacaoDeGameplay : MonoBehaviour
@@ -29,10 +33,15 @@ namespace BananaRoulette
         const float LimiteDaPartida = 240f; // passou disso, F4 (vence na hora) para o video nao ficar longo demais
 
         static readonly Key[] Emojis = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 };
+        static readonly PowerUp[] Vitrine =
+        {
+            PowerUp.Cola, PowerUp.PavioMolhado, PowerUp.Nevoa, PowerUp.VidaExtra, PowerUp.Invertido,
+            PowerUp.MeiaSequencia, PowerUp.PavioCurto, PowerUp.PasseRelampago, PowerUp.Dobrada
+        };
 
         string pasta;
         int quadro, canais;
-        bool acabou;
+        bool acabou, vitrine;
         BinaryWriter wav;
         long amostras;
         StreamWriter marcas;
@@ -42,10 +51,14 @@ namespace BananaRoulette
         {
             string[] a = System.Environment.GetCommandLineArgs();
             int i = System.Array.IndexOf(a, "-gravar-gameplay");
-            if (i < 0 || i + 1 >= a.Length) return;
+            int v = System.Array.IndexOf(a, "-gravar-vitrine");
+            int j = v >= 0 ? v : i;
+            if (j < 0 || j + 1 >= a.Length) return;
             var go = new GameObject("Gravacao de gameplay");
             DontDestroyOnLoad(go);
-            go.AddComponent<GravacaoDeGameplay>().pasta = a[i + 1];
+            var g = go.AddComponent<GravacaoDeGameplay>();
+            g.pasta = a[j + 1];
+            g.vitrine = v >= 0;
         }
 
         void Awake() { Time.captureFramerate = Fps; }
@@ -67,7 +80,7 @@ namespace BananaRoulette
             AudioRenderer.Start();
             StartCoroutine(GravaQuadros());
             StartCoroutine(Vigia());
-            yield return Roteiro();
+            yield return vitrine ? RoteiroVitrine() : Roteiro();
             Marca("fim");
             acabou = true;
             yield return null;
@@ -127,6 +140,7 @@ namespace BananaRoulette
         IEnumerator Vigia()
         {
             int vivosAntes = -1, bolsaAntes = 0;
+            PowerUp primeiro = PowerUp.Nenhum;
             string etapa = "";
             bool telaFim = false;
             while (!acabou)
@@ -142,8 +156,9 @@ namespace BananaRoulette
                     if (eu != null)
                     {
                         if (eu.Bolsa.Count > bolsaAntes) Marca("pegou poder " + eu.Bolsa[eu.Bolsa.Count - 1]);
-                        if (eu.Bolsa.Count < bolsaAntes) Marca("usou poder");
+                        if (eu.Bolsa.Count < bolsaAntes) Marca("usou poder " + primeiro);
                         bolsaAntes = eu.Bolsa.Count;
+                        primeiro = eu.Bolsa.Count > 0 ? eu.Bolsa[0] : PowerUp.Nenhum;
                     }
                 }
                 if (MenuAbertura.EtapaDoFinal != etapa) { etapa = MenuAbertura.EtapaDoFinal; if (etapa != "") Marca("vitoria: " + etapa); }
@@ -217,6 +232,65 @@ namespace BananaRoulette
             yield return Espera(14f); // o macaco comendo banana em laco, com "VOCE GANHOU"
         }
 
+        IEnumerator RoteiroVitrine()
+        {
+            while (MenuAbertura.Atual == null) yield return null;
+            var menu = MenuAbertura.Atual;
+            GameSettings.SetPlayed(true); // ja jogou: o JOGAR vai direto para a roda, sem a historia
+            GameSettings.SetFur(0); GameSettings.SetHat(0); GameSettings.SetGlasses(0); GameSettings.SetEarring(0); GameSettings.SetBomb(0);
+            yield return Espera(2f);
+            menu.IrParaModo("Menu");
+            yield return Espera(3f);
+            Marca("personagem");
+            menu.Ativar("personagem");
+            yield return Espera(2.5f);
+            // pelo (2x), cabeca (4x: palha, bone, cartola, fone), oculos (2x), brinco (1x), bomba (2x: verde, podre)
+            Key d = Key.RightArrow, b = Key.DownArrow;
+            Key[] passos = { d, d, b, d, d, d, d, b, d, d, b, d, b, d, d };
+            foreach (Key k in passos)
+            {
+                yield return Aperta(k);
+                if (k == d) Marca("personagem: troca");
+                yield return Espera(k == b ? 0.35f : 0.75f);
+            }
+            yield return Espera(1.5f);
+            Marca("fim do personagem");
+            yield return Aperta(Key.Escape);
+            yield return Espera(2f);
+            menu.IrParaModo("Menu");
+            yield return Espera(1f);
+            menu.Escolhe(0, true); // JOGAR
+
+            GameManager gm = null;
+            while ((gm = FindFirstObjectByType<GameManager>()) == null) yield return null;
+            Marca("partida");
+            StartCoroutine(Piloto());
+            float inicio = Time.time;
+            int i = 0;
+            while (i < Vitrine.Length && Time.time - inicio < 180f && gm != null && gm.Current != GameManager.State.GameOver)
+            {
+                MonkeySlot meu = null;
+                foreach (var s in FindObjectsByType<MonkeySlot>(FindObjectsSortMode.None)) if (s.IsHuman) meu = s;
+                bool ataque = PowerUps.EhAtaque(Vitrine[i]);
+                // ataque: so quando um bot esta com a bomba; ajuda: so quando a bomba esta comigo
+                if (meu != null && meu.IsAlive && meu.Bolsa.Count == 0 && gm.Current == GameManager.State.Holding && ataque != gm.BombaComJogador)
+                {
+                    yield return Espera(0.8f);
+                    if (gm.Current == GameManager.State.Holding && ataque != gm.BombaComJogador)
+                    {
+                        gm.DarPoder(meu, Vitrine[i]);
+                        Marca("deu poder " + Vitrine[i]);
+                        yield return Espera(0.6f);
+                        yield return Aperta(Key.Space);
+                        i++;
+                        yield return Espera(3.5f); // deixa a cena do poder acontecer
+                    }
+                }
+                yield return null;
+            }
+            yield return Espera(4f);
+        }
+
         // ------------------------------------------------------------------ piloto automatico
 
         static ArrowDirection Oposta(ArrowDirection d)
@@ -258,14 +332,14 @@ namespace BananaRoulette
                 {
                     yield return Espera(Random.Range(0.35f, 0.6f)); // tempo de reacao
                     // poder que ajuda: usa com a bomba na mao
-                    if (meu.Guardado != PowerUp.Nenhum && !PowerUps.EhAtaque(meu.Guardado) && Random.value < 0.8f)
+                    if (!vitrine && meu.Guardado != PowerUp.Nenhum && !PowerUps.EhAtaque(meu.Guardado) && Random.value < 0.8f)
                     {
                         yield return Aperta(Key.Space);
                         yield return Espera(0.8f);
                     }
                     // pega o poder oferecido, antes de comecar a bomba
                     var oferta = eu.OfertaDaVez;
-                    if (eu.Ativo && oferta != null && oferta.Count > 0 && eu.ProgressoAtual == 0 && meu.Bolsa.Count < MonkeySlot.MaxNaBolsa && Random.value < 0.85f)
+                    if (!vitrine && eu.Ativo && oferta != null && oferta.Count > 0 && eu.ProgressoAtual == 0 && meu.Bolsa.Count < MonkeySlot.MaxNaBolsa && Random.value < 0.85f)
                     {
                         var copia = new List<ArrowDirection>(oferta);
                         foreach (var d in copia) { yield return Seta(eu, d); yield return Espera(Random.Range(0.14f, 0.24f)); }
@@ -293,7 +367,7 @@ namespace BananaRoulette
                 else
                 {
                     // um bot com a bomba e eu com poder de ataque: usa nele
-                    if (meu.Guardado != PowerUp.Nenhum && PowerUps.EhAtaque(meu.Guardado) && gm.Current == GameManager.State.Holding && Random.value < 0.02f)
+                    if (!vitrine && meu.Guardado != PowerUp.Nenhum && PowerUps.EhAtaque(meu.Guardado) && gm.Current == GameManager.State.Holding && Random.value < 0.02f)
                     {
                         yield return Aperta(Key.Space);
                         yield return Espera(2f);

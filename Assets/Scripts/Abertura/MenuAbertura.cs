@@ -505,6 +505,9 @@ namespace BananaRoulette
         bool perguntando; // a pagina aberta e o aviso de primeira vez, nao uma pagina de opcoes
         GameObject bombaMostra;
 
+        /// <summary>Aciona uma opcao do menu pelo nome ("jogar", "tutorial", "personagem"...). Usado pela gravacao.</summary>
+        public void Ativar(string nome) { Ativa(nome); }
+
         void AbrePersonagem()
         {
             if (paginaFrente == null) return;

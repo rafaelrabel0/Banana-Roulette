@@ -22,3 +22,17 @@ sem programa de captura de tela.
 
    Os quadros de cada plano do comercial estão no topo do `monta-comercial.py`: se a gravação mudar,
    escolha os novos pelo `marcas.txt`.
+
+## Comercial de 30 s (versão com música única)
+
+- A trilha é uma música só, composta por código: `python compoe-musica.py musica-comercial.wav`
+  (120 batidas por minuto; o estrondo cai em 24 s, junto com a explosão). O som do jogo não entra no comercial.
+- As cenas de poderes e de personagem vêm de uma segunda gravação, com outro roteiro:
+
+  ```powershell
+  & "C:\caminho\Banana Roulette.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -popupwindow -gravar-vitrine "C:\pastaitrine1"
+  ```
+
+  Ela abre a tela de PERSONAGEM, troca pelo, chapéu, óculos, brinco e cor da bomba, e depois usa poderes na partida.
+- Os planos dessas cenas ficam em `vitrine.py`, ao lado das gravações (exemplo: `vitrine-exemplo.py`).
+- Montar: `python -X utf8 monta-comercial.py "Comercial 30s.mp4"`. O script recusa se a soma dos planos não der 900 quadros (30 s).

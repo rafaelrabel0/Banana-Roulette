@@ -156,6 +156,14 @@ namespace BananaRoulette
         private static string T(string pt, string en) { return Loc.Current == Language.Portuguese ? pt : en; }
         private string QuemE(MonkeySlot s) { return s.IsHuman ? T("VOCÊ", "YOU") : T("MACACO ", "MONKEY ") + (s.Index + 1); }
 
+        /// <summary>Poe um poder na bolsa de um macaco (usado pela gravacao da vitrine de poderes).</summary>
+        public void DarPoder(MonkeySlot quem, PowerUp p)
+        {
+            if (quem == null || quem.Bolsa.Count >= MonkeySlot.MaxNaBolsa) return;
+            quem.Bolsa.Add(p);
+            MostraInventario();
+        }
+
         private void MostraInventario()
         {
             PowerUp p = _slots[0].Guardado;
