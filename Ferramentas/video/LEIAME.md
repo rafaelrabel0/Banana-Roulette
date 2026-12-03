@@ -30,7 +30,7 @@ sem programa de captura de tela.
 - As cenas de poderes e de personagem vêm de uma segunda gravação, com outro roteiro:
 
   ```powershell
-  & "C:\caminho\Banana Roulette.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -popupwindow -gravar-vitrine "C:\pastaitrine1"
+  & "C:\caminho\Banana Roulette.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -popupwindow -gravar-vitrine "C:\pasta\vitrine1"
   ```
 
   Ela abre a tela de PERSONAGEM, troca pelo, chapéu, óculos, brinco e cor da bomba, e depois usa poderes na partida.
