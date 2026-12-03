@@ -41,6 +41,11 @@ namespace BananaRoulette
         /// <summary>Quantas teclas da sequencia da bomba ja foram acertadas.</summary>
         public int ProgressoAtual { get { return Progress; } }
 
+        /// <summary>So leitura, para o piloto automatico da gravacao (GravacaoDeGameplay).</summary>
+        public IReadOnlyList<ArrowDirection> SequenciaDaVez { get { return Sequence; } }
+        public IReadOnlyList<ArrowDirection> OfertaDaVez { get { return Oferta; } }
+        public bool Ativo { get { return IsActive; } }
+
         /// <summary>Oferece um poder neste turno. Chamar depois de BeginTurn.</summary>
         public virtual void Oferecer(List<ArrowDirection> sequenciaDoPoder) { Oferta = sequenciaDoPoder; }
 
